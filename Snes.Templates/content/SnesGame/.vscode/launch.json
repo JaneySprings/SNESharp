@@ -1,0 +1,21 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            // Breakpoints, stepping and variables. "debugServer" sends the editor to the debugger of Snes.Sdk, which the task
+            // starts; the type only has to be one that belongs to C#. More settings: "stopAtEntry", "justMyCode".
+            "name": "Debug the game",
+            "type": "coreclr",
+            "request": "launch",
+            "debugServer": 4711,
+            "preLaunchTask": "Start the debugger"
+        },
+        {
+            "name": "Run the game",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "dotnet run",
+            "cwd": "${workspaceFolder}"
+        }
+    ]
+}

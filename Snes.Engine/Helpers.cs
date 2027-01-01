@@ -24,6 +24,16 @@ public static class NumberExtensions {
         return true;
     }
 
+    /// <summary>Adds to the variable, but keeps it between two limits. Returns true if it changed.</summary>
+    public static bool Change(this ref short value, short by, short minimum, short maximum) {
+        short next = (short)(value + by);
+        if (next < minimum) next = minimum;
+        if (next > maximum) next = maximum;
+        if (next == value) return false;
+        value = next;
+        return true;
+    }
+
     /// <summary>
     /// Adds to the variable and goes round at the ends, like the selection in a menu: after <paramref name="count"/> - 1
     /// comes 0. Returns true if it changed.

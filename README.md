@@ -32,11 +32,24 @@ You need macOS on Apple silicon and the .NET 10 SDK.
 | `07-Mode7` | Rotation and zoom; a landscape in perspective |
 | `08-Effects` | HDMA gradient and wave, window, colour math, mosaic, brightness |
 | `09-SaveData` | Battery-backed saves, scenes |
-| `10-Platformer` | A complete small game |
+| `10-Platformer` | A complete small game with two levels; kinds of enemies that share one array. A good start for your own game |
 | `11-Fonts` | Your own font from a picture, text in several colours, large moving letters |
 | `12-SpcMusic` | A player for `.spc` files; add your own to its `music` folder |
 
 ## A new game
+
+```sh
+dotnet new install artifacts/packages/Snes.Templates.1.0.0.nupkg      # once
+dotnet new snes -o ~/MyGame --sdk-source "$PWD/artifacts/packages"
+cd ~/MyGame
+dotnet run
+```
+
+The template has a small game (title, player, coins, music), a `.gitignore`, and a `.vscode` folder in which `Cmd+Shift+B` plays and `F5` debugs the game. `--sdk-source` writes a `nuget.config` that points to the local package; leave it out inside this folder, or if the source is already known. Outside this folder the emulator has to be in `/Applications`, or named in `SNES_EMULATOR` or `<SnesEmulator>`: `tools/mesen/Mesen.app` works.
+
+After a change in `Snes.Templates`, build `Snes.slnx` and install the package again with `--force`.
+
+### Without the template
 
 ```sh
 dotnet new console -o MyGame
@@ -52,6 +65,8 @@ dotnet nuget add source /path/to/SNES-devkit/artifacts/packages --name snes
 ```
 
 The unchanged template already works, because `Console.WriteLine` writes to the screen. Top-level statements are fine for a real game too; local functions can share their variables. The [package readme](Snes.Sdk/README.md) has a small example.
+
+### Assets
 
 Add assets in the project file:
 
@@ -127,6 +142,8 @@ There is no .NET on the console: no garbage collector, no heap, 128 KB of RAM, a
 - Use static classes, static fields, structs, enums, constants, `ref`/`in`/`out`, `switch` expressions, lambdas without captured variables, and `$"…"` in `Text.Draw`.
 - Not available: classes with instances, `List`, LINQ, strings as data, `float`, exceptions, `async`, generics of your own. Use the `Fixed` class instead of fractions.
 - Arrays are static fields with a fixed size. `static readonly` arrays with values are stored in the ROM; all others are in RAM.
+- Nothing is allocated or freed while the game runs. Every static field has its own place in RAM for the whole game, also in levels that do not use it. To use memory again, overwrite it: `10-Platformer/Enemies.cs` keeps all kinds of enemies in one array and clears it when a level starts.
+- Nothing checks array indices on the console. Writing behind the end changes another variable.
 - Pass structs with `ref` or `in`, and work on array elements with `ref var enemy = ref enemies[i];`. It is faster, too.
 - Multiplication is slow and division is very slow. Prefer shifts and tables. `byte` is not faster than `ushort`.
 - Video memory can only be written while the screen is off or during the vertical blank. `Game.Run` and its scenes take care of it.
@@ -165,7 +182,8 @@ All of [PVSnesLib](https://github.com/alekmaul/pvsneslib) can be reached this wa
 | `Snes.Roslyn` | Source generator (C# to C, `Assets` class) and analyzer |
 | `Snes.Build` | `snesc`: converts assets, builds ROMs, starts the emulator |
 | `Snes.Sdk` | Packs all of this and the toolchain into the NuGet package |
-| `Snes.Tests` | Tests the finished package: the same code on .NET and on the emulated console, all examples, new console projects |
+| `Snes.Templates` | The template for `dotnet new snes` |
+| `Snes.Tests` | Tests the finished package: the same code on .NET and on the emulated console, all examples, new projects with and without the template |
 | `Snes.Art` | Draws the pictures and composes the music of the examples |
 | `Examples` | Use the package like any other project |
 | `artifacts` | Built: `packages` is the local NuGet source, `bin` has the assemblies |

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- No code of its own: packs the folder "content" for "dotnet new". Every folder in it is one template. -->
+  <Import Project="../Common.Build.props" />
+
+  <PropertyGroup>
+    <PackageId>Snes.Templates</PackageId>
+    <PackageType>Template</PackageType>
+    <Description>Templates for "dotnet new": a Super Nintendo game in C#, with the settings for Visual Studio Code.</Description>
+    <PackageTags>dotnet-new;templates;snes;super-nintendo;gamedev;homebrew</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageOutputPath>$(ArtifactsFolder)packages/</PackageOutputPath>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <!-- Without this, NuGet leaves out .gitignore and .vscode. -->
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <!-- NU5128: the package has no library -->
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+    <Assets>../Examples/assets/</Assets>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+    <None Include="content/**" Exclude="content/*/bin/**;content/*/obj/**;**/.DS_Store" Pack="true" PackagePath="content/" />
+    <!-- Pictures and sounds come from the examples, so that they exist only once in the repository. -->
+    <None Include="$(Assets)hero.png;$(Assets)coin.wav;$(Assets)overworld.it" Pack="true" PackagePath="content/SnesGame/assets/" />
+    <None Include="$(Assets)creatures.png" Pack="true" PackagePath="content/SnesGame/assets/items.png" />
+  </ItemGroup>
+</Project>

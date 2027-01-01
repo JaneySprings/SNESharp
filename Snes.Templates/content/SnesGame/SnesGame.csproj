@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- The name inside the ROM, up to 21 characters. Without it, the name of the project is used. -->
+    <!-- <SnesTitle>MY GAME</SnesTitle> -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Snes.Sdk" Version="1.0.0" />
+  </ItemGroup>
+
+  <!-- Each file becomes a member of the class Assets: assets/hero.png is Assets.Hero. -->
+  <ItemGroup>
+    <SnesSprite Include="assets/hero.png" Size="16" />
+    <SnesSprite Include="assets/items.png" Size="16" />
+    <SnesMusic Include="assets/overworld.it" />
+    <SnesSound Include="assets/coin.wav" />
+  </ItemGroup>
+</Project>

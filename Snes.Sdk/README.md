@@ -10,6 +10,8 @@ dotnet build     # bin/MyGame.sfc
 dotnet run       # plays it in Mesen or ares
 ```
 
+The package `Snes.Templates` has a template with a small game and the editor settings: `dotnet new snes -o MyGame`.
+
 `Program.cs`:
 
 ```csharp

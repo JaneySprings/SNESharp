@@ -1,0 +1,28 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Run the game",
+            "detail": "Builds the ROM and plays it in the emulator",
+            "type": "shell",
+            "command": "dotnet run",
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": "$msCompile",
+            "group": { "kind": "build", "isDefault": true },
+            "presentation": { "reveal": "silent", "panel": "dedicated", "clear": true }
+        },
+        {
+            "label": "Start the debugger",
+            "detail": "Builds the game and waits for the editor. Used by the launch configuration.",
+            "type": "shell",
+            "command": "dotnet run -- --debug 4711",
+            "options": { "cwd": "${workspaceFolder}" },
+            "isBackground": true,
+            "problemMatcher": {
+                "base": "$msCompile",
+                "background": { "activeOnStart": true, "beginsPattern": "^\\s*Building", "endsPattern": "Waiting for the editor on port" }
+            },
+            "presentation": { "reveal": "silent", "panel": "dedicated", "clear": true }
+        }
+    ]
+}

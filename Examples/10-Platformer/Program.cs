@@ -1,10 +1,12 @@
-// A complete small game: title, scrolling level, enemies, coins, lives, music.
+// A complete small game: title, two scrolling levels, enemies, coins, lives, music.
 // D-pad walks, Y runs, B jumps, Start pauses.
 //
-//   Program.cs   the scenes: title and level
-//   Level.cs     tiles, and loading the level
+//   Program.cs   the scenes: title and play
+//   Level.cs     tiles, and loading a level
 //   Player.cs    the hero
-//   Slimes.cs    the enemies
+//   Enemies.cs   all enemies: one array that the kinds of enemies share
+//   Slimes.cs    the behaviour of one kind
+//   Bats.cs      the behaviour of another kind
 //   Hud.cs       coins and lives
 
 static class Program {
@@ -38,6 +40,7 @@ static class Title {
         if (Pad.Pressed(Key.Start)) {
             Audio.Play(Assets.Select);
             Hud.Reset();
+            Level.Number = 1;
             Game.SwitchTo(Play.Start, Play.Update);
         }
         Audio.Update();
@@ -50,8 +53,8 @@ static class Play {
 
     public static void Start() {
         Scenery.Load(Layers.Bg1 | Layers.Bg2 | Layers.Bg3 | Layers.Sprites);
-        Slimes.Sheet.Load(Assets.Creatures);
-        Level.Load(); // also places the player and the slimes
+        Enemies.LoadSheets();
+        Level.Load(); // also places the player and the enemies
         end.Stop();
         won = false;
         paused = false;
@@ -66,16 +69,21 @@ static class Play {
         }
         if (!paused) {
             if (!won) Player.Update();
+            Enemies.Update();
             Tilemap.Follow(Player.Body.PixelX + 8);
             Bg.Scroll(Layer.Bg2, Tilemap.CameraX >> 2); // the mountains are far away and move slower
         }
         // Sprites are drawn in every frame, also during the pause.
         Player.Draw();
-        if (!paused) Slimes.Update();
+        Enemies.Draw();
         Audio.Update();
 
         if (!end.Tick()) return;
-        if (won || Hud.Lives == 0) Game.SwitchTo(Title.Start, Title.Update);
+        if (won && Level.Number < Level.Count) {
+            Level.Number++;
+            Game.Restart(); // the same scene, which now loads the next level
+        }
+        else if (won || Hud.Lives == 0) Game.SwitchTo(Title.Start, Title.Update);
         else Game.Restart();
     }
 

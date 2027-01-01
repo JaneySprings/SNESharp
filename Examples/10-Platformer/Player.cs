@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-
-
 /// <summary>The hero: running, jumping, and what happens when touching tiles.</summary>
 static class Player {
     // Speeds are in 1/16 pixels per frame: 28 is 1.75 pixels. Negative is left or up.

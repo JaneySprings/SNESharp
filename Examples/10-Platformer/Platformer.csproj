@@ -14,7 +14,9 @@
     <SnesSprite Include="../assets/tiles.png" Size="16" />
     <SnesSprite Include="../assets/hero.png" Size="16" />
     <SnesSprite Include="../assets/creatures.png" Size="16" />
+    <SnesSprite Include="../assets/bat.png" Size="16" />
     <SnesBinary Include="level1.txt" Name="Level1" />
+    <SnesBinary Include="level2.txt" Name="Level2" />
     <SnesMusic Include="../assets/overworld.it" />
     <SnesMusic Include="../assets/starlight.it" />
     <SnesSound Include="../assets/jump.wav" />

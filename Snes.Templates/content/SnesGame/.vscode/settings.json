@@ -1,0 +1,4 @@
+{
+    "files.exclude": { "**/obj": true },
+    "search.exclude": { "**/obj": true, "**/bin": true }
+}

@@ -1,7 +1,7 @@
 // Draws everything in Examples/assets. Colours per picture are limited to 15, like on the console.
 var folder = args.Length > 0 ? args[0] : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../Examples/assets"));
 Directory.CreateDirectory(folder);
-Hero(); Creatures(); Ship(); Tiles(); Mountains(); Forest(); Sunset(); World(); Layers();
+Hero(); Creatures(); Bat(); Ship(); Tiles(); Mountains(); Forest(); Sunset(); World(); Layers();
 Sounds.SaveAll(folder);
 Sounds.SaveSongs(folder);
 Snapshots.Save(folder);
@@ -61,6 +61,19 @@ void Creatures() {
         if (w > 3) { c.Ellipse(x, 8, w - 2, 3.6, 0xC87810); c.Ellipse(x + 0.5, 8.5, w - 2.4, 3.0, 0xF8E060); }
     }
     c.Save(At("creatures.png"));
+}
+
+// 16x16 frames: 0 wings up, 1 wings down, 2 hurt
+void Bat() {
+    var palette = new Dictionary<char, int> { ['k'] = 0x181028, ['g'] = 0x584878, ['G'] = 0x8870B0, ['r'] = 0xC84060, ['w'] = 0xF8F8F8 };
+    string[] frames = [
+        "................\n.k............k.\nkrk..k....k..krk\nkrrk.kk..kk.krrk\nkrrrkkgkkgkkrrrk\nkrrrkgGGGGgkrrrk\n.krrkgwkkwgkrrk.\n.krrkgwkkwgkrrk.\n..krkggggggkrk..\n...kkgwggwgkk...\n.....kggggk.....\n......kkkk......\n................\n................\n................\n................",
+        "................\n................\n................\n.....k....k.....\n.....kk..kk.....\n.....kgkkgk.....\n...kkgGGGGgkk...\n..krkgwkkwgkrk..\n.krrkgwkkwgkrrk.\nkrrrkggggggkrrrk\nkrrrkgwggwgkrrrk\nkrkrkkggggkkrkrk\nkk.kk.kkkk.kk.kk\nk..............k\n................\n................",
+        "................\n................\n......kkkk......\n.....kggggk.....\n...kkgwggwgkk...\n..krkggggggkrk..\n.krrkkgkkgkkrrk.\n.krrkgkggkgkrrk.\nkrrrkkgkkgkkrrrk\nkrrrkgGGGGgkrrrk\nkrrk.kgkkgk.krrk\nkrk..kk..kk..krk\n.k...k....k...k.\n................\n................\n................",
+    ];
+    var c = new Canvas(48, 16);
+    for (var i = 0; i < frames.Length; i++) c.Text(i * 16, 0, frames[i], palette);
+    c.Save(At("bat.png"));
 }
 
 // 32x32 frames: a flying saucer with blinking lights

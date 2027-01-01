@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Nikita Romanov",
+  "classifications": ["Game", "SNES"],
+  "identity": "Snes.Templates.Game",
+  "name": "Super Nintendo Game",
+  "description": "A small SNES game in C#: title, player, coins and music, with settings for Visual Studio Code.",
+  "shortName": "snes",
+  "tags": { "language": "C#", "type": "project" },
+  "sourceName": "SnesGame",
+  "defaultName": "SnesGame",
+  "preferNameDirectory": true,
+  "symbols": {
+    "sdk-source": {
+      "type": "parameter",
+      "datatype": "string",
+      "defaultValue": "",
+      "description": "Full path of the folder with the Snes.Sdk package. Writes a nuget.config that points there. Not needed if Snes.Sdk is in one of your NuGet sources.",
+      "replaces": "SDK_SOURCE_FOLDER"
+    },
+    "skipRestore": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Does not restore the packages after creating the project."
+    },
+    "writeNugetConfig": { "type": "computed", "value": "(sdk-source != \"\")" }
+  },
+  "sources": [
+    { "modifiers": [{ "condition": "(!writeNugetConfig)", "exclude": ["nuget.config"] }] }
+  ],
+  "primaryOutputs": [{ "path": "SnesGame.csproj" }],
+  "postActions": [
+    {
+      "condition": "(!skipRestore)",
+      "description": "Restore the NuGet packages.",
+      "manualInstructions": [{ "text": "Run 'dotnet restore'. If Snes.Sdk is not found, add its folder: dotnet nuget add source <folder> --name snes" }],
+      "actionId": "210D431B-A78B-4D2F-B762-4ED3E3EA9025",
+      "continueOnError": true
+    }
+  ]
+}

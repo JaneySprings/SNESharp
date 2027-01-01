@@ -70,7 +70,7 @@ if [[ "$(cat "$TOOLS/mesen/.version" 2>/dev/null)" != "$MESEN_VERSION+$SDL_VERSI
   echo "$MESEN_VERSION+$SDL_VERSION" > "$TOOLS/mesen/.version"
 fi
 
-say "Building the Snes.Sdk package into artifacts/packages"
+say "Building the packages Snes.Sdk and Snes.Templates into artifacts/packages"
 mkdir -p "$ROOT/artifacts/packages"
 dotnet build "$ROOT/Snes.slnx" -c Release -v quiet --nologo
 say "Done. Open this folder in VS Code / VSCodium and press Cmd+Shift+B, or:  dotnet run --project Examples/10-Platformer"
