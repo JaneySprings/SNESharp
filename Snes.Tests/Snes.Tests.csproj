@@ -3,6 +3,8 @@
   <Import Project="../Common.Build.props" />
 
   <PropertyGroup>
+    <!-- Arrays as expected values are clearer in place. -->
+    <NoWarn>$(NoWarn);CA1861</NoWarn>
     <IsTestProject>true</IsTestProject>
     <!-- Games are projects of their own, built by the tests. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);Games/**</DefaultItemExcludes>

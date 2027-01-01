@@ -26,6 +26,7 @@ public sealed class SnesGenerator : IIncrementalGenerator {
     /// <inheritdoc/>
     public void Initialize(IncrementalGeneratorInitializationContext context) {
         var isGame = context.AnalyzerConfigOptionsProvider.Select((p, _) => IsGame(p.GlobalOptions));
+        var debug = context.AnalyzerConfigOptionsProvider.Select((p, _) => p.GlobalOptions.TryGetValue("build_property.SnesDebug", out var value) && value.Equals("true", StringComparison.OrdinalIgnoreCase));
         var assets = context.AdditionalTextsProvider.Combine(context.AnalyzerConfigOptionsProvider)
             .Select((pair, _) => {
                 var options = pair.Right.GetOptions(pair.Left);
@@ -42,13 +43,13 @@ public sealed class SnesGenerator : IIncrementalGenerator {
         });
 
         // "Implementation" output is skipped by editors while typing, so translation costs nothing there.
-        context.RegisterImplementationSourceOutput(context.CompilationProvider.Combine(source), (output, pair) => {
-            var (compilation, assetSource) = pair;
+        context.RegisterImplementationSourceOutput(context.CompilationProvider.Combine(source).Combine(debug), (output, pair) => {
+            var ((compilation, assetSource), withDebug) = pair;
             if (assetSource == null || compilation.SyntaxTrees.FirstOrDefault() is not { } first) return;
             compilation = compilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText(assetSource, (CSharpParseOptions)first.Options, cancellationToken: output.CancellationToken));
             var failed = false;
             var errors = new List<Diagnostic>();
-            var code = new Translator(compilation, d => { failed = true; errors.Add(d); }, output.CancellationToken).TranslateProgram();
+            var code = new Translator(compilation, d => { failed = true; errors.Add(d); }, output.CancellationToken, debug: withDebug).TranslateProgram();
             // Errors with a place in the code come from the analyzer, which also shows them in the editor.
             foreach (var e in errors.Where(e => e.Location == Location.None || e.Id == Rules.NoMain.Id)) output.ReportDiagnostic(e);
             if (code == null || failed) return;

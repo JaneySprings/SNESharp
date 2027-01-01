@@ -44,7 +44,8 @@ internal sealed partial class Translator {
         "rand", "srand", "memcpy", "memset", "strlen", "printf", "sprintf", "malloc", "free", "abs",
     };
 
-    public Translator(Compilation compilation, Action<Diagnostic> report, CancellationToken cancellation, Func<SyntaxTree, SemanticModel>? getModel = null) {
+    public Translator(Compilation compilation, Action<Diagnostic> report, CancellationToken cancellation, Func<SyntaxTree, SemanticModel>? getModel = null, bool debug = false) {
+        this.debug = debug;
         this.compilation = compilation;
         this.report = report;
         this.cancellation = cancellation;
@@ -78,6 +79,7 @@ internal sealed partial class Translator {
         output.Append("int main(void) {\n    rt_clear_ram();\n");
         for (var i = staticInitParts.Count - 1; i >= 0; i--) output.Append("    program_init").Append(i).Append("();\n");
         output.Append("    ").Append(mainName).Append("();\n    while (1) { WaitForVBlank(); }\n    return 0;\n}\n");
+        if (debug) output.Append(DebugMarker).Append(debugTypeInfo).Append(debugInfo);
         return output.ToString();
     }
 
@@ -351,12 +353,13 @@ internal sealed partial class Translator {
         var at = field.Locations[0];
 
         if (field.Type is IArrayTypeSymbol array) {
-            if (StorageOf(field) is { } storage) { EmitArray(field, name, storage, at); return name; }
+            if (StorageOf(field) is { } storage) { EmitArray(field, name, storage, at); DebugStatic(field, name, field.Type, field.ContainingType.Name); return name; }
             if (array.Rank != 1) Report(Rules.ArrayProblem, at, "A multi-dimensional array must be created in its declaration");
         } else if (!Supported(field.ContainingType)) {
             NotSupported(at, $"Static field of class '{field.ContainingType.Name}'", "Make the class static.");
         }
         globals.Append($"{CType(field.Type, at)} {name};\n");
+        DebugStatic(field, name, field.Type, field.ContainingType.Name);
         if (InitializerOf(field) is { } init) staticInits.Add((field, init));
         return name;
     }
@@ -459,8 +462,14 @@ internal sealed partial class Translator {
         var body = getModel(syntax.SyntaxTree).GetOperation(syntax, cancellation);
         StartBody();
         var parameters = new List<string>();
-        if (!method.IsStatic && method.MethodKind != MethodKind.LocalFunction) parameters.Add(CType(method.ContainingType, location) + " *self");
-        if (!IsEntryPoint(method)) foreach (var p in method.Parameters) parameters.Add(ParameterType(p, location) + " " + LocalName(p));
+        if (!method.IsStatic && method.MethodKind != MethodKind.LocalFunction) {
+            parameters.Add(CType(method.ContainingType, location) + " *self");
+            if (debug) DebugVariable("self", "this", "&" + DebugType(method.ContainingType), null);
+        }
+        if (!IsEntryPoint(method)) foreach (var p in method.Parameters) {
+            parameters.Add(ParameterType(p, location) + " " + LocalName(p));
+            if (debug) DebugVariable(LocalName(p), p.Name, (p.RefKind != RefKind.None ? "&" : "") + DebugType(p.Type), null);
+        }
         var signature = $"{ReturnType(method, location)} {name}({(parameters.Count == 0 ? "void" : string.Join(", ", parameters))})";
         prototypes.Append(signature).Append(";\n");
 
@@ -474,10 +483,14 @@ internal sealed partial class Translator {
             case ILocalFunctionOperation { Body: { } local }: Statement(local); break;
             case IBlockOperation block: Statement(block); break; // expression-bodied property
             case null when syntax is ArrowExpressionClauseSyntax arrow && getModel(arrow.SyntaxTree).GetOperation(arrow.Expression, cancellation) is { } value:
+                Mark(arrow.Expression);
                 Line("return " + Expression(value) + ";"); break;
             default:
                 Report(Rules.NoNative, location, method.ToDisplayString()); break;
         }
+        MarkEnd(syntax);
+        if (debug) code.Insert(0, $"    /*@vars {name}*/\n");
+        DebugFunction(method, name, location, syntax);
         var position = location.GetLineSpan();
         functions.Append($"/* {System.IO.Path.GetFileName(position.Path)}:{position.StartLinePosition.Line + 1} */\n")
             .Append(signature).Append(" {\n").Append(FinishBody()).Append("}\n\n");

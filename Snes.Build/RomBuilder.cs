@@ -1,6 +1,7 @@
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Text;
+using Snes.Build.Debugger;
 using Snes.Roslyn;
 
 namespace Snes.Build;
@@ -42,9 +43,18 @@ internal static class RomBuilder {
         if (banks > 128) throw new BuildError($"the assets take {bytes / 1024} KB; a cartridge holds 4 MB");
         WriteHeader(work, options.Get("title", "SNES GAME"), banks, int.Parse(options.Get("sram", "0")), options.Get("region", "ntsc"));
 
+        // A program that was compiled for debugging has a list of its functions and variables at the end.
+        const string marker = "\n/*@debug*/\n";
+        var list = source.IndexOf(marker, StringComparison.Ordinal);
+        debug = list < 0 ? null : new DebugBuilder();
+        if (debug != null) source = debug.Prepare(source[..list], source[(list + marker.Length)..]);
         File.WriteAllText(Path.Combine(work, "game.c"), source);
         foreach (var file in (string[])["snes_rt.c", "snes_rt.h", "snes_spc.asm", "snes_sprite.asm"]) File.Copy(Path.Combine(Paths.Native, file), Path.Combine(work, file), overwrite: true);
         var objects = new List<string> { "game.obj", "snes_rt.obj", "snes_spc.obj", "snes_sprite.obj", "assets.obj" };
+        if (debug != null) {
+            File.WriteAllText(Path.Combine(work, "layout.c"), debug.LayoutSource(source));
+            debug.ReadLayout(File.ReadAllText(CompileToAssembly(work, "layout")));
+        }
         CompileC(work, "game");
         CompileC(work, "snes_rt");
         Assemble(work, "snes_spc");
@@ -267,10 +277,11 @@ internal static class RomBuilder {
         + "    plp\n    rtl\n.ENDS\n";
 
 
+    private static DebugBuilder? debug;
+
     private static void CompileC(string work, string name) {
-        foreach (var old in (string[])[".ps", ".asp", ".asm", ".obj"]) File.Delete(Path.Combine(work, name + old));
-        var log = Tool.Run(Paths.Program("816-tcc"), work, "-w", "-I" + Paths.Include, "-I" + work, "-c", name + ".c", "-o", name + ".ps");
-        if (log.Contains("error", StringComparison.OrdinalIgnoreCase)) throw new BuildError("C compiler: " + log.Trim(), Path.Combine(work, name + ".c"));
+        var compiled = CompileToAssembly(work, name);
+        if (name == "game" && debug != null) File.WriteAllText(compiled, debug.ReadAssembly(File.ReadAllText(compiled)));
         Tool.Run(Paths.Program("816-opt"), work, "-i", name + ".ps", "-o", name + ".asp");
         Tool.Run(Paths.Program("constify"), work, name + ".c", name + ".asp", name + ".asm");
         // All objects call their zero-initialized variables ".bss", but the startup code clears only one section of that
@@ -285,6 +296,13 @@ internal static class RomBuilder {
         Assemble(work, name);
     }
 
+    private static string CompileToAssembly(string work, string name) {
+        foreach (var old in (string[])[".ps", ".asp", ".asm", ".obj"]) File.Delete(Path.Combine(work, name + old));
+        var log = Tool.Run(Paths.Program("816-tcc"), work, "-w", "-I" + Paths.Include, "-I" + work, "-c", name + ".c", "-o", name + ".ps");
+        if (log.Contains("error", StringComparison.OrdinalIgnoreCase)) throw new BuildError("C compiler: " + log.Trim(), Path.Combine(work, name + ".c"));
+        return Path.Combine(work, name + ".ps");
+    }
+
     private static void Assemble(string work, string name) => Tool.Run(Paths.Program("wla-65816"), work, "-d", "-s", "-x", "-o", name + ".obj", name + ".asm");
 
     private static void Link(string work, List<string> objects, string rom) {
@@ -295,7 +313,10 @@ internal static class RomBuilder {
         Tool.Run(Paths.Program("wlalink"), work, "-d", "-s", "-A", "-c", "-L", library, "linkfile", "game.sfc");
         File.Copy(Path.Combine(work, "game.sfc"), rom, overwrite: true);
         // Mesen loads "<rom>.sym" by itself, so its debugger shows the names of C# methods and fields.
-        var symbols = File.ReadLines(Path.Combine(work, "game.sym")).Where(l => !l.Contains(" SECTIONSTART_") && !l.Contains(" SECTIONEND_") && !l.Contains(" RAM_USAGE_SLOT_"));
+        var all = File.ReadAllLines(Path.Combine(work, "game.sym"));
+        File.Delete(DebugInfo.PathFor(rom));
+        debug?.Finish(all).Write(rom);
+        var symbols = all.Where(l => !l.Contains(" dbg_line_") && !l.Contains(" SECTIONSTART_") && !l.Contains(" SECTIONEND_") && !l.Contains(" RAM_USAGE_SLOT_"));
         File.WriteAllLines(Path.ChangeExtension(rom, ".sym"), symbols.Select(l => l.Length > 2 && l[2] == ':' ? l.Remove(2, 1) : l));
     }
 }

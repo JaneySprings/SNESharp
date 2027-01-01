@@ -10,5 +10,6 @@
 
   <ItemGroup>
     <Compile Include="../Snes.Roslyn/AssetNames.cs" Link="AssetNames.cs" />
+    <EmbeddedResource Include="Debugger/debugger.lua" LogicalName="debugger.lua" />
   </ItemGroup>
 </Project>

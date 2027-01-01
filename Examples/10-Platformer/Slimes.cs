@@ -53,7 +53,8 @@ static class Slimes {
             slime.Squashed.Start(30);
             Player.Bounce();
             Audio.Play(Assets.Hit, 8);
-        } else Player.Die();
+        }
+        else Player.Die();
     }
 
     static void Walk(ref Body body) {

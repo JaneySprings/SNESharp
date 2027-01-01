@@ -20,6 +20,18 @@
             "presentation": { "reveal": "silent", "panel": "dedicated", "clear": true }
         },
         {
+            "label": "Start the debugger",
+            "detail": "Builds the active project and waits for the editor. Used by the launch configuration.",
+            "type": "shell",
+            "command": "dotnet run --project \"${command:dotrush.activeProjectPath}\" -- --debug 4711",
+            "isBackground": true,
+            "problemMatcher": {
+                "base": "$msCompile",
+                "background": { "activeOnStart": true, "beginsPattern": "^\\s*Building", "endsPattern": "Waiting for the editor on port" }
+            },
+            "presentation": { "reveal": "silent", "panel": "dedicated", "clear": true }
+        },
+        {
             "label": "Build all examples",
             "type": "shell",
             "command": "dotnet build Examples/Examples.slnx --nologo",

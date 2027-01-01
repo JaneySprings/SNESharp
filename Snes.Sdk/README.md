@@ -43,3 +43,22 @@ Pictures, music and sounds go into the project file and appear in C# as `Assets.
 cannot be compiled is marked as an error while you type.
 
 Needs the .NET 10 SDK and macOS on Apple silicon. Contains tools under the GPL and LGPL, see `ATTRIBUTION.md`.
+
+## Debugging in Visual Studio Code
+
+With an extension that provides the `coreclr` debugger type, such as DotRush, and the Mesen emulator. `.vscode/launch.json`:
+
+```json
+{ "version": "0.2.0", "configurations": [
+  { "name": "Debug the game", "type": "coreclr", "request": "launch", "debugServer": 4711, "preLaunchTask": "Start the debugger" }
+] }
+```
+
+`.vscode/tasks.json`:
+
+```json
+{ "version": "2.0.0", "tasks": [
+  { "label": "Start the debugger", "type": "shell", "command": "dotnet run -- --debug 4711", "isBackground": true,
+    "problemMatcher": { "base": "$msCompile", "background": { "activeOnStart": true, "beginsPattern": "^\\s*Building", "endsPattern": "Waiting for the editor on port" } } }
+] }
+```

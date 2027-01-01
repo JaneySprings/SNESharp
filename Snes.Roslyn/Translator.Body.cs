@@ -18,10 +18,11 @@ internal sealed partial class Translator {
     private int indent = 1;
     private int temporaries;
 
-    private readonly Stack<(StringBuilder, StringBuilder, Dictionary<ISymbol, string>, HashSet<string>, int, int)> bodies = new();
+    private readonly Stack<(StringBuilder, StringBuilder, Dictionary<ISymbol, string>, HashSet<string>, int, int, StringBuilder)> bodies = new();
 
     private void StartBody() {
-        bodies.Push((declarations, code, localNames, usedLocalNames, indent, temporaries));
+        bodies.Push((declarations, code, localNames, usedLocalNames, indent, temporaries, debugVariables));
+        debugVariables = new();
         (declarations, code, indent, temporaries) = (new(), new(), 1, 0);
         localNames = new(SymbolEqualityComparer.Default);
         usedLocalNames = new(CKeywords);
@@ -29,7 +30,7 @@ internal sealed partial class Translator {
 
     private string FinishBody() {
         var text = declarations.ToString() + code;
-        (declarations, code, localNames, usedLocalNames, indent, temporaries) = bodies.Pop();
+        (declarations, code, localNames, usedLocalNames, indent, temporaries, debugVariables) = bodies.Pop();
         return text;
     }
 
@@ -47,6 +48,8 @@ internal sealed partial class Translator {
         if (local.Type is IArrayTypeSymbol { Rank: > 1 }) Report(Rules.ArrayProblem, location, "A multi-dimensional array must be a static field");
         var name = LocalName(local);
         (SharedVariables.Contains(local) ? globals : declarations).Append($"{(SharedVariables.Contains(local) ? "" : "    ")}{CType(local.Type, location)}{(local.IsRef ? " *" : "")} {name};\n");
+        if (!SharedVariables.Contains(local)) DebugLocal(local, name);
+        else DebugStatic(local, name, local.Type, local.ContainingType.Name);
         return name;
     }
 
@@ -89,18 +92,21 @@ internal sealed partial class Translator {
                     if (declarator.Symbol.IsConst) continue;
                     var name = Declare(declarator.Symbol, at);
                     if (init == null) continue;
+                    Mark(declarator.Syntax.Parent is VariableDeclarationSyntax { Variables.Count: 1, Parent: LocalDeclarationStatementSyntax whole } ? whole : declarator.Syntax);
                     if (declarator.Symbol.IsRef) Line($"{name} = {AddressOf(init.Value)};");
                     else AssignNew(name, init.Value, fresh: true);
                 }
                 break;
-            case IExpressionStatementOperation e: ExpressionStatement(e.Operation); break;
+            case IExpressionStatementOperation e: Mark(e.Syntax); ExpressionStatement(e.Operation); break;
             case IReturnOperation r:
+                if (!r.IsImplicit || r.ReturnedValue != null) Mark(r.Syntax); // "() => x++" has an invisible return after x++
                 if (r.ReturnedValue == null) Line("return;");
                 else if (r.ReturnedValue.Type?.SpecialType == SpecialType.System_Void) { ExpressionStatement(r.ReturnedValue); Line("return;"); }
                 else if (r.SemanticModel?.GetEnclosingSymbol(r.Syntax.SpanStart) is IMethodSymbol { RefKind: not RefKind.None }) Line($"return {AddressOf(r.ReturnedValue)};");
                 else Line($"return {Strip(Expression(r.ReturnedValue))};");
                 break;
             case IConditionalOperation c:
+                Mark(c.Syntax, c.Condition.Syntax);
                 Line($"if ({Strip(Expression(c.Condition))}) {{");
                 Block(c.WhenTrue);
                 if (c.WhenFalse != null) { Line("} else {"); Block(c.WhenFalse); }
@@ -108,6 +114,7 @@ internal sealed partial class Translator {
                 break;
             case IForLoopOperation loop:
                 foreach (var s in loop.Before) Statement(s);
+                Mark(loop.Condition?.Syntax ?? loop.Syntax, loop.Condition?.Syntax ?? (loop.Syntax as ForStatementSyntax)?.Declaration);
                 var step = string.Join(", ", loop.AtLoopBottom.Select(s => Strip(Expression(s is IExpressionStatementOperation { Operation: var inner } ? inner : s))));
                 Line($"for (; {(loop.Condition == null ? "" : Strip(Expression(loop.Condition)))}; {step}) {{");
                 Block(loop.Body);
@@ -116,14 +123,16 @@ internal sealed partial class Translator {
             case IWhileLoopOperation loop:
                 var test = loop.Condition == null ? "1" : Strip(Expression(loop.Condition));
                 if (loop.ConditionIsUntil) test = $"!({test})";
+                if (loop.ConditionIsTop) Mark(loop.Condition?.Syntax ?? loop.Syntax);
                 Line(loop.ConditionIsTop ? $"while ({test}) {{" : "do {");
                 Block(loop.Body);
+                if (!loop.ConditionIsTop && loop.Condition != null) Mark(loop.Condition.Syntax);
                 Line(loop.ConditionIsTop ? "}" : $"}} while ({test});");
                 break;
             case IForEachLoopOperation loop: ForEach(loop, at); break;
             case ISwitchOperation s: Switch(s); break;
-            case IBranchOperation { BranchKind: BranchKind.Break }: Line("break;"); break;
-            case IBranchOperation { BranchKind: BranchKind.Continue }: Line("continue;"); break;
+            case IBranchOperation { BranchKind: BranchKind.Break }: Mark(op.Syntax); Line("break;"); break;
+            case IBranchOperation { BranchKind: BranchKind.Continue }: Mark(op.Syntax); Line("continue;"); break;
             case ILocalFunctionOperation f: EmitMethod(f.Symbol); break;
             case IInvalidOperation: break; // the C# compiler reports it
             default: NotSupported(at, $"This statement ({op.Kind})"); break;
@@ -218,12 +227,14 @@ internal sealed partial class Translator {
         var index = "tmp" + temporaries++;
         declarations.Append($"    u16 {index};\n");
         Line($"for ({index} = 0; {index} < {storage.Lengths[0]}; {index}++) {{");
+        Mark(loop.Syntax, loop.Collection.Syntax);
         Line($"    {item} = {(local.IsRef ? "&" : "")}{FieldName(field, at)}[{index}];");
         Block(loop.Body);
         Line("}");
     }
 
     private void Switch(ISwitchOperation s) {
+        Mark(s.Syntax, s.Value.Syntax);
         Line($"switch ({Strip(Expression(s.Value))}) {{");
         foreach (var section in s.Cases) {
             foreach (var clause in section.Clauses) {
@@ -600,7 +611,11 @@ internal sealed partial class Translator {
         if (!emitted.Add(symbol)) return name;
         StartBody();
         var parameters = symbol.Parameters.Select(p => ParameterType(p, at) + " " + LocalName(p)).ToList();
+        if (debug) foreach (var p in symbol.Parameters) DebugVariable(LocalName(p), p.Name, (p.RefKind != RefKind.None ? "&" : "") + DebugType(p.Type), null);
         Statement(lambda.Body);
+        MarkEnd(lambda.Syntax);
+        if (debug) code.Insert(0, $"    /*@vars {name}*/\n");
+        DebugFunction(symbol, name, lambda.Syntax.GetLocation(), lambda.Syntax);
         var signature = $"{ReturnType(symbol, at)} {name}({(parameters.Count == 0 ? "void" : string.Join(", ", parameters))})";
         prototypes.Append(signature).Append(";\n");
         functions.Append(signature).Append(" {\n").Append(FinishBody()).Append("}\n\n");

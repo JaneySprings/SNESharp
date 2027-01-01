@@ -10,6 +10,7 @@ internal static class Emulator {
         var rom = Path.GetFullPath(options.Values.FirstOrDefault() ?? throw new BuildError("name a ROM"));
         if (!File.Exists(rom)) throw new BuildError("ROM not found. Build the project first.", rom);
         var emulator = Find(options, rom);
+        if (options.Has("debug")) return Debugger.DebugServer.Run(options, rom, emulator);
         if (options.Has("shot")) return Shot(options, rom, emulator);
         using var process = Process.Start(Command(emulator, [rom]))!;
         Console.WriteLine($"  Playing {Path.GetFileName(rom)}. Close the emulator window to return.");
@@ -21,7 +22,7 @@ internal static class Emulator {
     /// The SnesEmulator property, the SNES_EMULATOR variable, tools/mesen in a folder above the game (setup.sh puts it
     /// there), or an installed one.
     /// </summary>
-    private static string Find(Options options, string rom) {
+    internal static string Find(Options options, string rom) {
         foreach (var choice in (string?[])[options.Get("emulator"), Environment.GetEnvironmentVariable("SNES_EMULATOR")]) {
             if (string.IsNullOrEmpty(choice)) continue;
             return File.Exists(choice) || Directory.Exists(choice) ? Path.GetFullPath(choice) : throw new BuildError("there is no emulator at this place", choice);
@@ -37,7 +38,7 @@ internal static class Emulator {
         throw new BuildError("no emulator found. Install Mesen (https://www.mesen.ca) or ares (https://ares-emu.net), or set <SnesEmulator> in the project or the SNES_EMULATOR variable to a program.");
     }
 
-    private static ProcessStartInfo Command(string emulator, IEnumerable<string> args) {
+    internal static ProcessStartInfo Command(string emulator, IEnumerable<string> args) {
         var program = emulator;
         if (Directory.Exists(emulator)) { // an .app bundle
             var programs = Path.Combine(emulator, "Contents/MacOS");

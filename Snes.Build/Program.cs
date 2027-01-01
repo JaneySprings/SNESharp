@@ -22,6 +22,7 @@ static int Help() {
           --frames 120                 when to take it
           --input "30-60:right,90:a"   buttons to hold, by frame range
           --read Program_score:2       also print bytes of a variable
+          --debug 4711                 wait for an editor on this port, and debug the game with it
         """);
     return 2;
 }

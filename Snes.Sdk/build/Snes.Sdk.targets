@@ -4,6 +4,8 @@
     <SnesGame Condition="'$(SnesGame)' == '' And '$(OutputType)' == 'Exe'">true</SnesGame>
     <SnesRom Condition="'$(SnesRom)' == ''">$(MSBuildProjectDirectory)/bin/$(AssemblyName).sfc</SnesRom>
     <SnesTitle Condition="'$(SnesTitle)' == ''">$(AssemblyName)</SnesTitle>
+    <!-- Breakpoints and variables in the editor: writes bin/<game>.debug.json next to the ROM. -->
+    <SnesDebug Condition="'$(SnesDebug)' == '' And '$(Configuration)' == 'Debug'">true</SnesDebug>
     <UseAppHost>false</UseAppHost>
     <!-- System.Linq, System.IO and so on do not exist on the console; "System" and "Snes" are added below. -->
     <ImplicitUsings>disable</ImplicitUsings>
@@ -26,6 +28,7 @@
     <!-- The engine is compiled into each game. Methods that are not used do not take space in the ROM. -->
     <Compile Include="$(SnesSdk)engine/*.cs" LinkBase="Engine" Visible="false" />
     <CompilerVisibleProperty Include="SnesGame" />
+    <CompilerVisibleProperty Include="SnesDebug" />
     <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="SnesKind" />
     <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="SnesName" />
     <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="SnesInfo" />
@@ -61,9 +64,13 @@
     <WriteLinesToFile File="$(IntermediateOutputPath)snes-assets.txt" Lines="@(_SnesAsset->'%(SnesKind)|%(SnesName)|%(FullPath)|%(SnesOptions)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>
 
+  <PropertyGroup Condition="'$(SnesDebug)' == 'true'">
+    <_SnesDebugFile>$([System.IO.Path]::ChangeExtension('$(SnesRom)', '.debug.json'))</_SnesDebugFile>
+  </PropertyGroup>
+
   <Target Name="SnesBuildRom" AfterTargets="Build" Condition="'$(SnesGame)' == 'true'" DependsOnTargets="SnesListAssets"
           Inputs="@(IntermediateAssembly);@(AdditionalFiles);@(SnesNative);$(MSBuildAllProjects);$(IntermediateOutputPath)snes-assets.txt;$(IntermediateOutputPath)snes-sdk.txt;$(SnesSdk)tools/snesc.dll;$(SnesSdk)native/snes_rt.c;$(SnesSdk)native/snes_rt.h;$(SnesSdk)native/snes_spc.asm;$(SnesSdk)native/snes_sprite.asm"
-          Outputs="$(SnesRom)">
+          Outputs="$(SnesRom);$(_SnesDebugFile)">
     <Exec Command="&quot;$(_SnesDotnet)&quot; &quot;$(SnesSdk)tools/snesc.dll&quot; rom --assembly &quot;@(IntermediateAssembly->'%(FullPath)')&quot; --assets &quot;$(MSBuildProjectDirectory)/$(IntermediateOutputPath)snes-assets.txt&quot; --work &quot;$(MSBuildProjectDirectory)/$(IntermediateOutputPath)snes&quot; --out &quot;$(SnesRom)&quot; --title &quot;$(SnesTitle)&quot; --sram $(SnesSramKilobytes) --region $(SnesRegion) --native &quot;@(SnesNative->'%(FullPath)', ';')&quot;" IgnoreExitCode="true">
       <Output TaskParameter="ExitCode" PropertyName="_SnesExitCode" />
     </Exec>
@@ -72,7 +79,7 @@
   </Target>
 
   <Target Name="SnesCleanRom" AfterTargets="Clean">
-    <Delete Files="$(SnesRom);$([System.IO.Path]::ChangeExtension('$(SnesRom)', '.sym'))" />
+    <Delete Files="$(SnesRom);$([System.IO.Path]::ChangeExtension('$(SnesRom)', '.sym'));$([System.IO.Path]::ChangeExtension('$(SnesRom)', '.debug.json'))" />
     <RemoveDir Directories="$(MSBuildProjectDirectory)/$(IntermediateOutputPath)snes" />
   </Target>
 </Project>

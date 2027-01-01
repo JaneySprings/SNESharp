@@ -106,6 +106,19 @@ Related files that are something else: `.brr` is a single instrument and `.txt` 
 | `Text.Center`, `ClearRow`, `SetColors`, `UseStyle` | Text layout and colours |
 | `Effects.Landscape(horizon)` | Mode 7 in perspective |
 
+### Debugging
+
+Press F5 with "Debug the active project in the emulator". DotRush needs no changes: `debugServer` in `launch.json` sends the editor to a debugger inside the SDK, which `dotnet run -- --debug 4711` starts.
+
+- Breakpoints with conditions, hit counts and log messages; step over, into and out of; pause; the call stack; locals, fields, arrays and structs, also changing them.
+- Watches know names, fields, elements, numbers and operators, for example `slimes[i].X > 100`. Methods and properties cannot be evaluated.
+- Code of the SDK is skipped. `"justMyCode": false` steps into it, and `"stopAtEntry": true` stops at the first statement.
+- Code and fields that the game does not use are not in the ROM, so they have no breakpoints and no values.
+- Needs Mesen and the Debug configuration. The ROM itself is as fast as without debugging; `<SnesDebug>false</SnesDebug>` leaves the information out. Mesen shows its script window next to the game.
+- While the game stands at a breakpoint, end it from the editor, not by closing the emulator.
+
+How it works: the translator marks each C# statement, `snesc` turns the marks into labels and writes their addresses to `bin/<game>.debug.json`, and a script in Mesen stops the game there. See `Snes.Build/Debugger`.
+
 ## What C# means here
 
 There is no .NET on the console: no garbage collector, no heap, 128 KB of RAM, and a 16-bit processor.

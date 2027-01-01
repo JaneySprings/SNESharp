@@ -2,7 +2,15 @@
     "version": "0.2.0",
     "configurations": [
         {
-            // There is no C# process to debug: the game runs inside the emulator.
+            // Breakpoints, stepping and variables. "debugServer" sends the editor to the debugger of the SDK, which the task
+            // starts; the type only has to be one that belongs to C#. More settings: "stopAtEntry", "justMyCode".
+            "name": "Debug the active project in the emulator",
+            "type": "coreclr",
+            "request": "launch",
+            "debugServer": 4711,
+            "preLaunchTask": "Start the debugger"
+        },
+        {
             "name": "Run the active project in the emulator",
             "type": "node-terminal",
             "request": "launch",

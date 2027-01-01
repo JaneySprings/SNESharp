@@ -1,0 +1,3 @@
+# Builds in this repository use a fresh process. Background processes of MSBuild keep the rules of NuGet packages in memory,
+# and would go on with the old ones after the SDK was built again.
+-nodeReuse:false
