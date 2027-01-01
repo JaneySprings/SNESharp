@@ -34,7 +34,7 @@
   },
   "forms": {
     "gameNamespace": { "identifier": "chain", "steps": ["safe_namespace", "notFromSnes"] },
-    "notFromSnes": { "identifier": "replace", "pattern": "^(Animation|Assets|Audio|Background|Backgrounds|Bg|BgMode|BgModeOptions|BlendMode|BlendWith|Body|Color|ColorMath|Countdown|Effects|Fixed|Font|Game|Hdma|HdmaMode|Key|Layer|Layers|MapSize|Mode7|Mode7Image|Music|Oam|Pad|Physics|Player|Play|Program|Random|Reg|RomData|SaveFile|Screen|Snes|Sound|SoundDriver|Spc|SpriteFlags|Sprites|SpriteSet|SpriteSheet|SpriteSizes|Sram|System|Text|TextScreen|TileFlags|Tilemap|Title|Video|Vram|VramLayout|Window)$", "replacement": "My$1" }
+    "notFromSnes": { "identifier": "replace", "pattern": "^(Animation|Assets|Audio|Background|Backgrounds|Bg|BgMode|BgModeOptions|BlendMode|BlendWith|Body|Color|ColorMath|Countdown|Effects|Fixed|Font|Game|Hdma|HdmaMode|Key|Layer|Layers|MapSize|Mode7|Mode7Image|Music|Oam|Pad|Physics|Player|Play|Program|Ram|RamArea|Random|Reg|RomData|SaveFile|Screen|Snes|Sound|SoundDriver|Spc|SpriteFlags|Sprites|SpriteSet|SpriteSheet|SpriteSizes|Sram|System|Text|TextScreen|TileFlags|Tilemap|Title|Video|Vram|VramLayout|Window)$", "replacement": "My$1" }
   },
   "sources": [
     { "modifiers": [{ "condition": "(!writeNugetConfig)", "exclude": ["nuget.config"] }] }

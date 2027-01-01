@@ -22,6 +22,25 @@ public sealed class NativeTypeAttribute(string code) : Attribute {
     public string Code { get; } = code;
 }
 
+/// <summary>A part of the console's 128 KB of work RAM. Stack and library use the remaining 20 KB.</summary>
+public enum RamArea : byte {
+    /// <summary>44 KB, in pieces of 24 KB and 20 KB. All variables are here as long as they fit.</summary>
+    Fast,
+    /// <summary>64 KB for large arrays. Single variables are slightly slower to reach, array elements with a calculated index are not.</summary>
+    Large,
+}
+
+/// <summary>
+/// Decides where a static field is in RAM: <code>[Ram(RamArea.Large)] static byte[] map = new byte[0x4000];</code>
+/// Without it, a field is in <see cref="RamArea.Fast"/>. If that is full, the build moves the largest fields without this
+/// attribute to <see cref="RamArea.Large"/>.
+/// </summary>
+[AttributeUsage(AttributeTargets.Field)]
+public sealed class RamAttribute(RamArea area) : Attribute {
+    /// <summary>The part of the memory.</summary>
+    public RamArea Area { get; } = area;
+}
+
 /// <summary>Marks a string parameter that is expanded to a printf format, so <c>$"SCORE {score:D5}"</c> works.</summary>
 [AttributeUsage(AttributeTargets.Parameter)]
 public sealed class FormatAttribute : Attribute;

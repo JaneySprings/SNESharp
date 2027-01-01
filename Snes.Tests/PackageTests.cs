@@ -1,3 +1,4 @@
+using System.Globalization;
 using NUnit.Framework;
 
 namespace Snes.Tests;
@@ -95,6 +96,83 @@ public class PackageTests {
         Assert.That(File.ReadAllBytes(Path.Combine(game, "bin/MyGame.sfc")), Is.EqualTo(rom));
     });
 
+    [Test]
+    public void PrintsMemoryUse() => InNewProject("""
+        static class Program {
+            static byte[] numbers = new byte[1024];
+            static ushort i;
+            static void Main() { while (true) { numbers[i++ & 1023]++; Video.WaitVBlank(); } }
+        }
+        """, [], game => {
+        double Ram(string output) {
+            Assert.That(output, Does.Match(@"MyGame -> .*MyGame\.sfc\s+ROM +[\d.]+ \(256\) of 4096 KB\s+RAM +[\d.]+ of 44 KB fast"));
+            return double.Parse(output.Split("RAM ")[1].Trim().Split(' ')[0], CultureInfo.InvariantCulture);
+        }
+        var before = Ram(Cli.Dotnet(game, "build"));
+        Assert.That(Ram(Cli.Dotnet(game, "build")), Is.EqualTo(before), "also if there is nothing to do");
+        var file = Path.Combine(game, "Program.cs");
+        File.WriteAllText(file, File.ReadAllText(file).Replace("new byte[1024]", "new byte[11264]"));
+        Assert.That(Ram(Cli.Dotnet(game, "build")), Is.EqualTo(before + 10).Within(0.01));
+
+        // Too large for the pieces of the fast memory, so it moves.
+        File.WriteAllText(file, File.ReadAllText(file).Replace("new byte[11264]", "new byte[30720]"));
+        Assert.That(Cli.Dotnet(game, "build"), Does.Match(@"RAM +[\d.]+ of 44 KB fast, 30\.0 of 64 KB large"));
+        File.WriteAllText(file, File.ReadAllText(file).Replace("static byte[] numbers", "[Ram(RamArea.Fast)] static byte[] numbers"));
+        var (code, output) = Cli.TryDotnet(game, "build");
+        Assert.That(code, Is.Not.Zero);
+        Assert.That(output, Does.Contain("error SNES100").And.Contain("KB of fast RAM, but it has 44 KB").And.Contain("Program_numbers (30.0 KB)"));
+    });
+
+    /// <summary>100 KB of variables. Each has its own values, so that they would notice an overlap.</summary>
+    [Test]
+    public void UsesTheWholeMemory() => InNewProject("""
+        struct Point { public ushort X; public byte Y; }
+        static class Program {
+            static byte[] first = new byte[20000], second = new byte[18000];
+            static byte[] moved = new byte[24500];
+            [Ram(RamArea.Large)] static ushort[] words = new ushort[16000];
+            [Ram(RamArea.Large)] static ushort counter;
+            [Ram(RamArea.Large)] static Point point;
+            [Ram(RamArea.Large)] static Point[] points = new Point[20];
+            [Ram(RamArea.Fast)] static ushort wrong;
+            static byte[] values = { 1, 2, 3 };
+            static ushort done;
+
+            static void Main() {
+                Screen.Start(Layers.Bg3);
+                for (ushort i = 0; i < 20000; i++) if (first[i] != 0) wrong++; else first[i] = (byte)(i * 3);
+                for (ushort i = 0; i < 18000; i++) if (second[i] != 0) wrong++; else second[i] = (byte)(i * 5 + 1);
+                for (ushort i = 0; i < 24500; i++) if (moved[i] != 0) wrong++; else moved[i] = (byte)(i * 7 + 2);
+                for (ushort i = 0; i < 16000; i++) if (words[i] != 0) wrong++; else words[i] = (ushort)(i * 9 + 3);
+                if (counter != 0) wrong++;
+                counter = 100; counter++; counter += 5; counter--;
+                point.X = counter; point.Y--;
+                Change(ref points[7], in point);
+                moved[3]++; moved[3]--; moved[4] += moved[3]; moved[4] -= moved[3];
+                values[1]++;
+                for (byte i = 0; i < 5; i++) { Text.Draw(2, 2, $"MEMORY {counter}"); Sprites.HideAll(); Video.WaitVBlank(); }
+                for (ushort i = 0; i < 20000; i++) if (first[i] != (byte)(i * 3)) wrong++;
+                for (ushort i = 0; i < 18000; i++) if (second[i] != (byte)(i * 5 + 1)) wrong++;
+                for (ushort i = 0; i < 24500; i++) if (moved[i] != (byte)(i * 7 + 2)) wrong++;
+                for (ushort i = 0; i < 16000; i++) if (words[i] != (ushort)(i * 9 + 3)) wrong++;
+                if (counter != 105 || point.X != 105 || point.Y != 255 || points[7].X != 106 || points[7].Y != 255 || points[6].X != 0) wrong++;
+                if (values[0] != 1 || values[1] != 3 || values[2] != 3) wrong++;
+                done = 0xC0DE;
+                while (true) Video.WaitVBlank();
+            }
+
+            static void Change(ref Point to, in Point from) { to.X = (ushort)(from.X + 1); to.Y = from.Y; }
+        }
+        """, [], game => {
+        foreach (var configuration in (string[])["Debug", "Release"]) {
+            Assert.That(Cli.Dotnet(game, "build", "-c", configuration), Does.Match(@"RAM +37\.\d of 44 KB fast, 55\.\d of 64 KB large"));
+            var console = Cli.Play(game, 900, "Program_done:2,Program_wrong:2,Program_counter:2");
+            Assert.That(console["Program_done"][0], Is.EqualTo(0xC0DE), configuration);
+            Assert.That(console["Program_wrong"][0], Is.Zero, configuration);
+            Assert.That(console["Program_counter"][0], Is.EqualTo(105), configuration);
+        }
+    });
+
     /// <summary>A game that uses a library, which uses another one that the game uses as well.</summary>
     [Test]
     public void ClassLibraries() => InNewProject("""
@@ -143,6 +221,9 @@ public class PackageTests {
         Assert.That(output, Does.Contain("error SNES003"));
     });
 
+    [TestCase("Data.A[0]++; static class Data { [Ram(RamArea.Fast)] public static byte[] A = { 1, 2 }; }", "SNES005")]
+    [TestCase("byte x = Data.A[0]; static class Data { [Ram(RamArea.Large)] public static readonly byte[] A = { 1, 2 }; }", "SNES005")]
+    [TestCase("struct Point { [Ram(RamArea.Large)] public byte X; }", "SNES001")]
     [TestCase("float speed = 1.5f;", "SNES003")]
     [TestCase("int big = 70000;", "SNES004")]
     [TestCase("if (false) { float speed = 1.5f; }", "SNES003")]

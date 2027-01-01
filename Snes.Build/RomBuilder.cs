@@ -1,6 +1,7 @@
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Text;
+using System.Text.RegularExpressions;
 using Snes.Build.Debugger;
 using Snes.Roslyn;
 
@@ -10,9 +11,10 @@ namespace Snes.Build;
 /// "snesc rom": takes the C program out of the game assembly, converts the assets, and runs the PVSnesLib toolchain.
 /// Called by Snes.Sdk.targets after the C# compiler.
 /// </summary>
-internal static class RomBuilder {
+internal static partial class RomBuilder {
     private const int SoundRate = 16000;
     private const int SoundBank = 5;
+    public const int LargestRom = 128 * 0x8000;
 
     private sealed record Asset(string Kind, string Name, string File, Dictionary<string, string> Options) {
         public string Get(string key, string fallback) => Options.TryGetValue(key, out var v) && v != "" ? v : fallback;
@@ -22,7 +24,6 @@ internal static class RomBuilder {
     public static int Run(Options options) {
         var work = Path.GetFullPath(options.Need("work"));
         var rom = Path.GetFullPath(options.Need("out"));
-        var hirom = false;
         Directory.CreateDirectory(work);
         Directory.CreateDirectory(Path.GetDirectoryName(rom)!);
 
@@ -40,7 +41,7 @@ internal static class RomBuilder {
         // Code of a typical game stays below 128 KB. Cartridge sizes are powers of two.
         var banks = 8;
         while (banks * 0x8000 < bytes + 0x20000) banks *= 2;
-        if (banks > 128) throw new BuildError($"the assets take {bytes / 1024} KB; a cartridge holds 4 MB");
+        if (banks * 0x8000 > LargestRom) throw new BuildError($"the assets take {bytes / 1024} KB; a cartridge holds 4 MB");
         WriteHeader(work, options.Get("title", "SNES GAME"), banks, int.Parse(options.Get("sram", "0")), options.Get("region", "ntsc"));
 
         // A program that was compiled for debugging has a list of its functions and variables at the end.
@@ -55,7 +56,6 @@ internal static class RomBuilder {
             File.WriteAllText(Path.Combine(work, "layout.c"), debug.LayoutSource(source));
             debug.ReadLayout(File.ReadAllText(CompileToAssembly(work, "layout")));
         }
-        CompileC(work, "game");
         CompileC(work, "snes_rt");
         Assemble(work, "snes_spc");
         Assemble(work, "snes_sprite");
@@ -65,11 +65,14 @@ internal static class RomBuilder {
             if (Path.GetExtension(extra) == ".c") CompileC(work, name); else Assemble(work, name);
             objects.Add(name + ".obj");
         }
+        ramWishes = RamWish().Matches(source).ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
+        CompileC(work, "game"); // last, because its variables get the memory that the other files leave
         File.AppendAllText(Path.Combine(work, "assets.asm"), ClearRam());
         Assemble(work, "assets");
         if (soundObject) { Assemble(work, "soundbank"); objects.Add("soundbank.obj"); }
-        Link(work, objects, rom);
-        Console.WriteLine($"  ROM: {rom} ({new FileInfo(rom).Length / 1024} KB, {(hirom ? "HiROM" : "LoROM")})");
+        var memory = Link(work, objects, rom);
+        // Printed by Snes.Sdk.targets, also if the ROM is up to date and this program does not run.
+        File.WriteAllLines(Path.Combine(work, "memory.txt"), memory.Summary(new FileInfo(rom).Length));
         return 0;
     }
 
@@ -111,7 +114,7 @@ internal static class RomBuilder {
                     if (second.Length > 0) Data("tiles2", second);
                     Record(Pointer("tiles"), second.Length > 0 ? Pointer("tiles2") : ".dw 0, 0", Pointer("map"), Pointer("palette"),
                         $".dw {first.Length}, {second.Length}, {b.Map.Length}, {b.Palette.Length}, {b.PaletteStart}", $".db {b.MapShape}, 0");
-                    Log($"{b.TileCount} tiles, {b.Palette.Length / 2} colours");
+                    Log($"{b.TileCount} tiles, {b.Palette.Length / 2} colours", b.Tiles.Length + b.Map.Length);
                     if (b.Tiles.Length > 0x4000 && a.Get("Colors", "16") != "256")
                         Console.WriteLine($"{a.File} : warning SNES103: {b.TileCount} different tiles need {(b.Tiles.Length + 1023) / 1024} KB, but Backgrounds.Load has 16 KB for each layer. Repeat more 8x8 tiles, or choose addresses with Backgrounds.LoadAt.");
                     break;
@@ -120,14 +123,14 @@ internal static class RomBuilder {
                     var s = Graphics.Sprite(a.File, a.Number("Size", 16));
                     Data("tiles", s.Tiles); Data("palette", s.Palette);
                     Record(Pointer("tiles"), Pointer("palette"), $".dw {s.Tiles.Length}, {s.Palette.Length}", $".db {s.FrameSize}, {s.FrameCount}");
-                    Log($"{s.FrameCount} frames of {s.FrameSize}x{s.FrameSize}");
+                    Log($"{s.FrameCount} frames of {s.FrameSize}x{s.FrameSize}", s.Tiles.Length);
                     break;
                 }
                 case "Mode7": {
                     var m = Graphics.Mode7(a.File);
                     Data("tiles", m.Tiles); Data("map", m.Map); Data("palette", m.Palette);
                     Record(Pointer("tiles"), Pointer("map"), Pointer("palette"), $".dw {m.Tiles.Length}, {m.Palette.Length}");
-                    Log($"{m.TileCount} tiles");
+                    Log($"{m.TileCount} tiles", 0x8000); // tiles and map are interleaved in the first half of the memory
                     break;
                 }
                 case "Font": {
@@ -157,7 +160,8 @@ internal static class RomBuilder {
                 File.WriteAllBytes(Path.Combine(work, $"{a.Name}.{part}"), data);
                 asm.Append($".SECTION \".asset_{a.Name}_{part}\" SUPERFREE\nasset_{a.Name}_{part}:\n.INCBIN \"{a.Name}.{part}\"\n.ENDS\n\n");
             }
-            void Log(string text) => Console.WriteLine($"  {a.Kind} {a.Name}: {text}");
+            void Log(string text, int videoMemory = 0) =>
+                Console.WriteLine($"  {a.Kind} {a.Name}: {text}" + (videoMemory > 0 ? $", {(videoMemory + 1023) / 1024} KB of VRAM" : ""));
         }
         // Both versions of the built-in font, and their palette: transparent, white, grey, black.
         foreach (var (label, colors) in ((string, int)[])[("asset_sdk_font2", 4), ("asset_sdk_font4", 16)]) {
@@ -270,6 +274,12 @@ internal static class RomBuilder {
     }
 
     private static readonly List<string> ramSections = [];
+    private static readonly RamPlacement ram = new();
+    private static Dictionary<string, string> ramWishes = [];
+    private static int otherVariables;
+
+    /// <summary>Written by the translator for a field with [Ram].</summary>
+    [GeneratedRegex(@"/\*@ram (\w+) (\w+)\*/")] private static partial Regex RamWish();
 
     private static string ClearRam() => ".RAMSECTION \".bss\" BANK $7e SLOT 2\nrt_unused dsb 2\n.ENDS\n\n"
         + ".SECTION \".rt_clear_ram\" SUPERFREE\nrt_clear_ram:\n    php\n    rep #$10\n    sep #$20\n    lda #0\n"
@@ -282,12 +292,18 @@ internal static class RomBuilder {
     private static void CompileC(string work, string name) {
         var compiled = CompileToAssembly(work, name);
         if (name == "game" && debug != null) File.WriteAllText(compiled, debug.ReadAssembly(File.ReadAllText(compiled)));
+        if (name == "game") File.WriteAllText(compiled, ram.MoveLarge(File.ReadAllText(compiled), ramWishes, otherVariables));
+        else otherVariables += RamPlacement.SizeOfBlock(File.ReadAllText(compiled));
         Tool.Run(Paths.Program("816-opt"), work, "-i", name + ".ps", "-o", name + ".asp");
         Tool.Run(Paths.Program("constify"), work, name + ".c", name + ".asp", name + ".asm");
         // All objects call their zero-initialized variables ".bss", but the startup code clears only one section of that
         // name. Give each object its own, and clear them all in rt_clear_ram.
         var path = Path.Combine(work, name + ".asm");
         var text = File.ReadAllText(path);
+        if (name == "game") {
+            File.WriteAllText(path, text = ram.SplitFast(text));
+            ramSections.AddRange(ram.Sections);
+        }
         var start = text.IndexOf(".RAMSECTION \".bss\"", StringComparison.Ordinal);
         if (start >= 0 && text[start..text.IndexOf(".ENDS", start, StringComparison.Ordinal)].Contains(" dsb ")) {
             File.WriteAllText(path, text.Replace(".RAMSECTION \".bss\"", $".RAMSECTION \".bss_{name}\""));
@@ -305,18 +321,21 @@ internal static class RomBuilder {
 
     private static void Assemble(string work, string name) => Tool.Run(Paths.Program("wla-65816"), work, "-d", "-s", "-x", "-o", name + ".obj", name + ".asm");
 
-    private static void Link(string work, List<string> objects, string rom) {
+    private static MemoryUse Link(string work, List<string> objects, string rom) {
         var library = Paths.Library;
         // Relative, because the linker stops at a space in a path.
         File.WriteAllText(Path.Combine(work, "linkfile"), "[objects]\n" + string.Join('\n', objects.Concat(Directory.GetFiles(library, "*.obj").Select(f => Path.GetRelativePath(work, f)))) + "\n");
         File.Delete(Path.Combine(work, "game.sfc"));
         Tool.Run(Paths.Program("wlalink"), work, "-d", "-s", "-A", "-c", "-L", library, "linkfile", "game.sfc");
+        var all = File.ReadAllLines(Path.Combine(work, "game.sym"));
+        var memory = new MemoryUse(all);
+        memory.Check();
         File.Copy(Path.Combine(work, "game.sfc"), rom, overwrite: true);
         // Mesen loads "<rom>.sym" by itself, so its debugger shows the names of C# methods and fields.
-        var all = File.ReadAllLines(Path.Combine(work, "game.sym"));
         File.Delete(DebugInfo.PathFor(rom));
         debug?.Finish(all).Write(rom);
         var symbols = all.Where(l => !l.Contains(" dbg_line_") && !l.Contains(" SECTIONSTART_") && !l.Contains(" SECTIONEND_") && !l.Contains(" RAM_USAGE_SLOT_"));
         File.WriteAllLines(Path.ChangeExtension(rom, ".sym"), symbols.Select(l => l.Length > 2 && l[2] == ':' ? l.Remove(2, 1) : l));
+        return memory;
     }
 }

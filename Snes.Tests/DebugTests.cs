@@ -27,7 +27,7 @@ public class DebugTests {
             const int Limit = 1000;
             static Enemy[] enemies = new Enemy[3];
             static byte[,] map = new byte[2, 3];
-            static ushort[] big = new ushort[500];
+            [Ram(RamArea.Large)] static ushort[] big = new ushort[500];
             static readonly byte[] table = { 5, 6, 7 };
             static Doors doors = Doors.Left | Doors.Back;
             static string title = "Hello";

@@ -156,7 +156,7 @@ How it works: the translator marks each C# statement, `snesc` turns the marks in
 
 ## What C# means here
 
-There is no .NET on the console: no garbage collector, no heap, 128 KB of RAM, and a 16-bit processor.
+There is no .NET on the console: no garbage collector, no heap, 108 KB of RAM for variables, and a 16-bit processor.
 
 - **`int` and `uint` have 16 bits**, `long` and `ulong` have 32. This is the one place where the same code can behave differently than in .NET: `300 * 300` overflows. Constants that do not fit are errors.
 - Use static classes, static fields, structs, enums, constants, `ref`/`in`/`out`, `switch` expressions, lambdas without captured variables, and `$"…"` in `Text.Draw`.
@@ -175,6 +175,35 @@ Only what the game uses: methods and fields that nothing reaches from `Main`, un
 Small properties cost nothing in Release builds: `body.PixelX` is written in place of the call if the property is one short expression (`=>`) without method calls. Methods are always called, and so are all properties in Debug builds, where you can step into them. So measure the speed of a game with `dotnet run -c Release`.
 
 `dotnet build -c Release` also leaves out `#if DEBUG` code, local variables that are never read, and the file for the debugger. Otherwise both configurations make the same code: short methods are not inlined, and a field that only gets values stays (the compiler warns about private ones, CS0414). Both write `bin/<name>.sfc`, so the last build wins.
+
+### Memory
+
+Every build prints what the game needs:
+
+```
+Platformer net10.0 succeeded (4.5s) → Examples/10-Platformer/bin/Platformer.sfc
+    ROM   75.0 (256) of 4096 KB
+    RAM   2.9 of 44 KB fast, 0 of 64 KB large
+```
+
+- **ROM** is what the game uses, in parentheses the size of the cartridge and the file, and the largest possible cartridge. The build chooses the size: 256 KB, 512 KB, 1 MB, 2 MB or 4 MB.
+- **RAM** is exact, because all variables have a fixed place: those of your game and of the engine. The console has 128 KB. The stack and PVSnesLib take 20 KB of it, and the rest has two areas.
+
+| Area | Size | |
+|---|---|---|
+| `RamArea.Fast` | 24 KB + 20 KB | All variables, as long as they fit |
+| `RamArea.Large` | 64 KB | Arrays with initial values, and what you put there |
+
+If the fast area is full, the build moves the largest variables to the large one. To decide yourself, use an attribute:
+
+```csharp
+[Ram(RamArea.Large)] static byte[] map = new byte[0x4000];
+[Ram(RamArea.Fast)] static Enemy[] enemies = new Enemy[16];   // never moves
+```
+
+Large arrays lose nothing in the large area: `map[i]` takes the same time in both. Only single variables, and elements with a constant index such as `map[3]`, are slightly slower there. One array can have up to 32 KB, and up to 24 KB in the fast area. `static readonly` arrays with values need no RAM, they stay in the ROM.
+
+Video memory is not in the list, because the running game decides what it loads. `dotnet build -tl:off` shows how much each picture takes; each layer and all sprites together have 16 KB, see below.
 
 The translated C is in `obj/Debug/net10.0/snes/game.c`. The emulator's debugger (Debug menu) shows your method and field names.
 

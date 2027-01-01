@@ -123,6 +123,14 @@
     <Error Condition="'$(_SnesExitCode)' != '0'" Code="SNES102" Text="The ROM was not built." />
   </Target>
 
+  <!-- "Name -> file" is the form that the build display of .NET shows as the result of a project. It can have several lines. -->
+  <Target Name="SnesPrintMemory" AfterTargets="SnesBuildRom" Condition="'$(SnesGame)' == 'true' And Exists('$(IntermediateOutputPath)snes/memory.txt')">
+    <ReadLinesFromFile File="$(IntermediateOutputPath)snes/memory.txt"><Output TaskParameter="Lines" ItemName="_SnesMemory" /></ReadLinesFromFile>
+    <!-- That display makes the whole text a link to the folder. This code ends the link after the file name; logs do not get it. -->
+    <PropertyGroup><_SnesEndLink Condition="'$(_MSBUILDTLENABLED)' == '1'">%1B]8;;%1B\</_SnesEndLink></PropertyGroup>
+    <Message Importance="high" Text="$(MSBuildProjectName) -&gt; $(SnesRom)$(_SnesEndLink)%0A    @(_SnesMemory, '%0A    ')" />
+  </Target>
+
   <Target Name="SnesCleanRom" AfterTargets="Clean">
     <Delete Files="$(SnesRom);$([System.IO.Path]::ChangeExtension('$(SnesRom)', '.sym'));$([System.IO.Path]::ChangeExtension('$(SnesRom)', '.debug.json'))" />
     <RemoveDir Directories="$(MSBuildProjectDirectory)/$(IntermediateOutputPath)snes" />

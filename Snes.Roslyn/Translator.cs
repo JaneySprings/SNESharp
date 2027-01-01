@@ -121,7 +121,10 @@ internal sealed partial class Translator {
     private void CheckField(IFieldSymbol field) {
         if (field.IsConst || NativeCode(field) != null || !Supported(field.ContainingType)) return;
         if (field.IsStatic) { FieldName(field, field.Locations[0]); EmitStaticInit(); }
-        else CType(field.Type, field.Locations[0]);
+        else {
+            CType(field.Type, field.Locations[0]);
+            if (field.GetAttributes().Any(a => a.AttributeClass?.Name == "RamAttribute")) Report(Rules.NotSupported, field.Locations[0], "[Ram] on a field that is not static", "Put it on the static field that holds the struct.");
+        }
     }
 
     /// <summary>Checks a file with top-level statements.</summary>
@@ -164,6 +167,16 @@ internal sealed partial class Translator {
     private static string? AttributeText(ISymbol symbol, string attribute) => symbol.GetAttributes()
         .FirstOrDefault(a => a.AttributeClass?.Name == attribute && a.AttributeClass.ContainingNamespace?.Name == "Snes")?
         .ConstructorArguments.FirstOrDefault().Value as string;
+
+    /// <summary>Passes [Ram] on to snesc, which places the variables.</summary>
+    private void PlaceInRam(IFieldSymbol field, string name, ArrayStorage? storage, Location at) {
+        var attribute = field.GetAttributes().FirstOrDefault(a => a.AttributeClass?.Name == "RamAttribute" && a.AttributeClass.ContainingNamespace?.Name == "Snes");
+        if (attribute == null || attribute.ConstructorArguments.FirstOrDefault().Value is not byte area) return;
+        if (storage != null && IsRom(field, storage)) Report(Rules.ArrayProblem, at, $"'{field.Name}' is in the ROM, because it is 'readonly' and has values. Remove [Ram], or 'readonly'");
+        else if (storage is { HasValues: true }) {
+            if (area == 0) Report(Rules.ArrayProblem, at, $"'{field.Name}' has initial values, and such arrays are always in RamArea.Large. Fill it in a method instead");
+        } else globals.Append($"/*@ram {name} {(area == 0 ? "Fast" : "Large")}*/\n");
+    }
 
     private static string? NativeCode(ISymbol symbol) => AttributeText(symbol, "NativeAttribute");
 
@@ -354,12 +367,13 @@ internal sealed partial class Translator {
         var at = field.Locations[0];
 
         if (field.Type is IArrayTypeSymbol array) {
-            if (StorageOf(field) is { } storage) { EmitArray(field, name, storage, at); DebugStatic(field, name, field.Type, field.ContainingType.Name); return name; }
+            if (StorageOf(field) is { } storage) { EmitArray(field, name, storage, at); PlaceInRam(field, name, storage, at); DebugStatic(field, name, field.Type, field.ContainingType.Name); return name; }
             if (array.Rank != 1) Report(Rules.ArrayProblem, at, "A multi-dimensional array must be created in its declaration");
         } else if (!Supported(field.ContainingType)) {
             NotSupported(at, $"Static field of class '{field.ContainingType.Name}'", "Make the class static.");
         }
         globals.Append($"{CType(field.Type, at)} {name};\n");
+        PlaceInRam(field, name, null, at);
         DebugStatic(field, name, field.Type, field.ContainingType.Name);
         if (InitializerOf(field) is { } init) staticInits.Add((field, init));
         return name;
