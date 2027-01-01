@@ -56,8 +56,48 @@ public class PackageTests {
         Assert.That(console["State_Random"][0], Is.EqualTo(5));
     });
 
+    [Test]
+    public void LeavesOutWhatIsNotUsed() => InNewProject("""
+        static class Program {
+            const bool Cheats = false;
+            static ushort used, unused;
+            static byte[] deadArray = new byte[1000];
+            static void Main() {
+                int unread = 5;
+                if (Cheats && Pad.Held(Key.A)) Dead();
+        #if DEBUG
+                DebugOnly();
+        #endif
+                while (true) { used++; Video.WaitVBlank(); }
+                Dead();
+                static void DeadLocal() => deadArray[1] = 1;
+            }
+            static void Dead() => deadArray[0]++;
+            static void DebugOnly() => used++;
+            static void Unused() => unused++;
+        }
+        static class UnusedClass { public static int Value = 3; public static void Run() => Value++; }
+        """, [], game => {
+        string Names(string configuration) {
+            Cli.Dotnet(game, "build", "-c", configuration);
+            return File.ReadAllText(Path.Combine(game, "bin/MyGame.sym"));
+        }
+        var release = Names("Release");
+        Assert.That(release, Does.Contain(" Program_Main").And.Contain(" Program_used"));
+        foreach (var name in (string[])["Dead", "dead", "DebugOnly", "Program_unused", "Unused", "Mode7", "Tilemap"]) Assert.That(release, Does.Not.Contain(name));
+        Assert.That(File.ReadAllText(Directory.GetFiles(Path.Combine(game, "obj/Release"), "game.c", SearchOption.AllDirectories).Single()), Does.Not.Contain("unread"));
+
+        // Changing the configuration replaces the ROM, also if it was built before.
+        var rom = File.ReadAllBytes(Path.Combine(game, "bin/MyGame.sfc"));
+        Assert.That(Names("Debug"), Does.Contain("DebugOnly"));
+        Assert.That(Names("Release"), Does.Not.Contain("DebugOnly"));
+        Assert.That(File.ReadAllBytes(Path.Combine(game, "bin/MyGame.sfc")), Is.EqualTo(rom));
+    });
+
     [TestCase("float speed = 1.5f;", "SNES003")]
     [TestCase("int big = 70000;", "SNES004")]
+    [TestCase("if (false) { float speed = 1.5f; }", "SNES003")]
+    [TestCase("Text.Start(); static void Unused() { float speed = 1.5f; }", "SNES003")]
     [TestCase("Console.ReadLine();", "SNES002")]
     [TestCase("Helper.Run(); static class Helper { public static void Run() { int n = 1; Action a = () => n++; a(); } }", "SNES001")]
     public void ExplainsWhatIsImpossible(string program, string error) => InNewProject(program, [], game => {

@@ -83,13 +83,14 @@ internal sealed partial class Translator {
         var at = op.Syntax.GetLocation();
         switch (op) {
             case IBlockOperation block:
-                foreach (var s in block.Operations) Statement(s);
+                Statements(block.Operations);
                 break;
             case IEmptyOperation: break;
             case IVariableDeclarationGroupOperation group:
                 foreach (var declarator in group.Declarations.SelectMany(d => d.Declarators)) {
                     var init = declarator.GetVariableInitializer();
                     if (declarator.Symbol.IsConst) continue;
+                    if (unreadLocals.Contains(declarator.Symbol)) { Discard(init?.Value); continue; }
                     var name = Declare(declarator.Symbol, at);
                     if (init == null) continue;
                     Mark(declarator.Syntax.Parent is VariableDeclarationSyntax { Variables.Count: 1, Parent: LocalDeclarationStatementSyntax whole } ? whole : declarator.Syntax);
@@ -107,6 +108,10 @@ internal sealed partial class Translator {
                 break;
             case IConditionalOperation c:
                 Mark(c.Syntax, c.Condition.Syntax);
+                if (Known(c.Condition) is { } certain) {
+                    if ((certain ? c.WhenTrue : c.WhenFalse) is { } only) Statement(only);
+                    break;
+                }
                 Line($"if ({Strip(Expression(c.Condition))}) {{");
                 Block(c.WhenTrue);
                 if (c.WhenFalse != null) { Line("} else {"); Block(c.WhenFalse); }
@@ -114,6 +119,7 @@ internal sealed partial class Translator {
                 break;
             case IForLoopOperation loop:
                 foreach (var s in loop.Before) Statement(s);
+                if (Known(loop.Condition) == false) break;
                 Mark(loop.Condition?.Syntax ?? loop.Syntax, loop.Condition?.Syntax ?? (loop.Syntax as ForStatementSyntax)?.Declaration);
                 var step = string.Join(", ", loop.AtLoopBottom.Select(s => Strip(Expression(s is IExpressionStatementOperation { Operation: var inner } ? inner : s))));
                 Line($"for (; {(loop.Condition == null ? "" : Strip(Expression(loop.Condition)))}; {step}) {{");
@@ -121,6 +127,7 @@ internal sealed partial class Translator {
                 Line("}");
                 break;
             case IWhileLoopOperation loop:
+                if (loop.ConditionIsTop && !loop.ConditionIsUntil && Known(loop.Condition) == false) break;
                 var test = loop.Condition == null ? "1" : Strip(Expression(loop.Condition));
                 if (loop.ConditionIsUntil) test = $"!({test})";
                 if (loop.ConditionIsTop) Mark(loop.Condition?.Syntax ?? loop.Syntax);
@@ -133,7 +140,7 @@ internal sealed partial class Translator {
             case ISwitchOperation s: Switch(s); break;
             case IBranchOperation { BranchKind: BranchKind.Break }: Mark(op.Syntax); Line("break;"); break;
             case IBranchOperation { BranchKind: BranchKind.Continue }: Mark(op.Syntax); Line("continue;"); break;
-            case ILocalFunctionOperation f: EmitMethod(f.Symbol); break;
+            case ILocalFunctionOperation f: if (checkOnly) EmitMethod(f.Symbol); break; // otherwise written when something calls it
             case IInvalidOperation: break; // the C# compiler reports it
             default: NotSupported(at, $"This statement ({op.Kind})"); break;
         }
@@ -141,6 +148,9 @@ internal sealed partial class Translator {
 
     private void ExpressionStatement(IOperation op) {
         switch (op) {
+            case ISimpleAssignmentOperation a when IsUnread(a.Target): Discard(a.Value); break;
+            case ICompoundAssignmentOperation a when IsUnread(a.Target): Discard(a.Value); break;
+            case IIncrementOrDecrementOperation i when IsUnread(i.Target): break;
             case ISimpleAssignmentOperation { IsRef: true, Target: ILocalReferenceOperation local } a:
                 Line($"{LocalName(local.Local)} = {AddressOf(a.Value)};"); break;
             case ISimpleAssignmentOperation { Target: IDiscardOperation } a:
@@ -246,7 +256,7 @@ internal sealed partial class Translator {
                 }
             }
             indent++;
-            foreach (var b in section.Body) Statement(b);
+            Statements(section.Body);
             indent--;
         }
         Line("}");
@@ -275,8 +285,9 @@ internal sealed partial class Translator {
             ? n < 0 ? Num.S16 : n > 32767 ? Num.U16 : Num.Small : Num.Small;
     }
 
-    private static Num Meaning(IOperation op) {
+    private Num Meaning(IOperation op) {
         if (op.ConstantValue.HasValue) return OfConstant(op);
+        if (OnlyOperand(op) is { } only) return Meaning(only);
         switch (op) {
             case IConversionOperation { OperatorMethod: null } c when c.IsImplicit: return OfType(c.Type) is var t and >= Num.S32 ? t : Meaning(c.Operand);
             case IParenthesizedOperation p: return Meaning(p.Operand);
@@ -303,8 +314,9 @@ internal sealed partial class Translator {
         a >= Num.S32 || b >= Num.S32 ? (a > b ? a : b) : a == Num.S16 || b == Num.S16 ? Num.S16 : a == Num.U16 || b == Num.U16 ? Num.U16 : Num.Small;
 
     /// <summary>True if the C expression has type unsigned int.</summary>
-    private static bool ComputedUnsigned(IOperation op) {
+    private bool ComputedUnsigned(IOperation op) {
         if (op.ConstantValue.HasValue) return OfConstant(op) == Num.U16;
+        if (OnlyOperand(op) is { } only) return ComputedUnsigned(only);
         switch (op) {
             case IConversionOperation { IsImplicit: true, OperatorMethod: null } c: return ComputedUnsigned(c.Operand);
             case IParenthesizedOperation p: return ComputedUnsigned(p.Operand);
@@ -436,6 +448,8 @@ internal sealed partial class Translator {
     private string Expression(IOperation op) {
         var at = op.Syntax.GetLocation();
         if (op.ConstantValue.HasValue && op is not IAssignmentOperation) return Constant(op);
+        if (op is IBinaryOperation && Known(op) is { } certain) return certain ? "1" : "0";
+        if (OnlyOperand(op) is { } only) return Expression(only);
         switch (op) {
             case IParenthesizedOperation p: return Expression(p.Operand);
             case ILocalReferenceOperation l:

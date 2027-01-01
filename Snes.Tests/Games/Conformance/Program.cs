@@ -100,6 +100,7 @@ static class Program {
         Structs();
         Flow();
         Functions();
+        Mark(10); Put(LeavesOut());
         LongMath();
         Helpers();
         Library();
@@ -225,6 +226,29 @@ static class Program {
         }
         return i;
     }
+
+    const bool Off = false, On = true;
+
+    static int LeavesOut() { // code that the translator removes must not take anything else with it
+        Put(On ? s16 : u16); Put(Off ? 1 : s8); Put((Off ? s16 : u16) / 7 > 100); Put(On && s16 < 0); Put(Off || u8 > 300); Put(!(Off && Square(3) > 1) ? 4 : 5);
+        if (Off && Square(2) > 1) Put(1); else Put(2);
+        if (On || Square(2) > 1) { int inner = s16; Put(inner); }
+        if (Off) return 1;
+        while (Off) Put(3);
+        do Put(4); while (Off);
+        for (int i = 0; Off; i++) Put(5);
+        calls = 0; int unread = CountCalls(); unread = CountCalls(); unread += CountCalls(); unread++; Put(calls);
+        int sum = 0; for (int i = 0, steps = 0; i < 5; i++, steps++) { if (i == 3) continue; sum += i; } Put(sum);
+        if (Off && Parse(out var parsed)) Put(6); parsed = 8; Put(parsed);
+        while (On) { if (++sum > 20) break; } Put(sum);
+        switch (u8) { case 1: return 1; default: sum++; break; }
+        while (true) { sum++; if (sum > 30) return Later(); }
+        int Later() => sumOfLater + 1;
+    }
+
+    static int sumOfLater = 41;
+    static int CountCalls() => ++calls;
+    static bool Parse(out int value) { value = 1; return true; }
 
     static int Name(Color3 c) => c switch { Color3.Red => 100, Color3.Green => 200, Color3.Blue => 300, _ => 0 };
 

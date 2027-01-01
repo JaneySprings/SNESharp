@@ -148,6 +148,12 @@ There is no .NET on the console: no garbage collector, no heap, 128 KB of RAM, a
 - Multiplication is slow and division is very slow. Prefer shifts and tables. `byte` is not faster than `ushort`.
 - Video memory can only be written while the screen is off or during the vertical blank. `Game.Run` and its scenes take care of it.
 
+### What ends up in the ROM
+
+Only what the game uses: methods and fields that nothing reaches from `Main`, unused assets and unused parts of the SDK stay out. So does code that can never run, for example behind `const bool Cheats = false;`, with everything that only this code needs.
+
+`dotnet build -c Release` also leaves out `#if DEBUG` code, local variables that are never read, and the file for the debugger. Otherwise both configurations make the same code: short methods are not inlined, and a field that only gets values stays (the compiler warns about private ones, CS0414). Both write `bin/<name>.sfc`, so the last build wins.
+
 The translated C is in `obj/Debug/net10.0/snes/game.c`. The emulator's debugger (Debug menu) shows your method and field names.
 
 ### Video memory of the engine
@@ -189,7 +195,7 @@ All of [PVSnesLib](https://github.com/alekmaul/pvsneslib) can be reached this wa
 | `artifacts` | Built: `packages` is the local NuGet source, `bin` has the assemblies |
 | `tools` | Downloaded by `setup.sh`: PVSnesLib and the emulator |
 
-After a change in a `Snes.*` project, `dotnet build Snes.slnx -c Release` writes the package again and removes the old one from NuGet's cache. Reload the editor window to use a new analyzer. `dotnet test Snes.Tests -c Release` runs the tests.
+After a change in a `Snes.*` project, `dotnet build Snes.slnx -c Release` writes the package again and removes the old one from NuGet's cache. Reload the editor window to use a new analyzer. For games outside this folder, also run `dotnet build-server shutdown`: background processes of MSBuild remember the old package. `dotnet test Snes.Tests -c Release` runs the tests.
 
 ## Emulator
 

@@ -44,8 +44,9 @@ internal sealed partial class Translator {
         "rand", "srand", "memcpy", "memset", "strlen", "printf", "sprintf", "malloc", "free", "abs",
     };
 
-    public Translator(Compilation compilation, Action<Diagnostic> report, CancellationToken cancellation, Func<SyntaxTree, SemanticModel>? getModel = null, bool debug = false) {
+    public Translator(Compilation compilation, Action<Diagnostic> report, CancellationToken cancellation, Func<SyntaxTree, SemanticModel>? getModel = null, bool debug = false, bool checkOnly = false) {
         this.debug = debug;
+        this.checkOnly = checkOnly;
         this.compilation = compilation;
         this.report = report;
         this.cancellation = cancellation;
@@ -445,14 +446,10 @@ internal sealed partial class Translator {
     private static bool IsAuto(IPropertySymbol property) => property.ContainingType.GetMembers().OfType<IFieldSymbol>()
         .Any(f => SymbolEqualityComparer.Default.Equals(f.AssociatedSymbol, property));
 
-    private readonly HashSet<ISymbol> emittedLocalFunctions = new(SymbolEqualityComparer.Default);
-
     private void EmitMethod(IMethodSymbol method) {
         var location = method.Locations.FirstOrDefault(l => l.IsInSource);
         var syntax = method.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(cancellation);
         emitted.Add(method);
-        // Local functions are reached by calls and by their declaration, whichever comes first.
-        if (method.MethodKind == MethodKind.LocalFunction && !emittedLocalFunctions.Add(method)) return;
         var name = MethodName(method);
         if (syntax == null || location == null) { Report(Rules.NoNative, null, method.ToDisplayString()); return; }
         if (method.IsGenericMethod) { NotSupported(location, $"Generic method '{method.Name}'", "Write one method per type."); return; }
@@ -460,6 +457,7 @@ internal sealed partial class Translator {
         if (method.IsAsync) { NotSupported(location, "An async method"); return; }
 
         var body = getModel(syntax.SyntaxTree).GetOperation(syntax, cancellation);
+        FindUnreadLocals(body);
         StartBody();
         var parameters = new List<string>();
         if (!method.IsStatic && method.MethodKind != MethodKind.LocalFunction) {

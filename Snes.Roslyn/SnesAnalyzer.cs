@@ -31,7 +31,7 @@ public sealed class SnesAnalyzer : DiagnosticAnalyzer {
         var translator = new Translator(compilation, d => {
             // The translator looks into other files for array sizes and struct fields; each file reports its own problems.
             if (d.Location.SourceTree == tree && seen.Add((d.Id, d.Location, d.GetMessage()))) context.ReportDiagnostic(d);
-        }, context.CancellationToken, t => t == tree ? context.SemanticModel : compilation.GetSemanticModel(t));
+        }, context.CancellationToken, t => t == tree ? context.SemanticModel : compilation.GetSemanticModel(t), checkOnly: true);
 #pragma warning restore RS1030
         if (tree.GetRoot(context.CancellationToken) is CompilationUnitSyntax unit && unit.Members.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.GlobalStatement)) translator.CheckTopLevelStatements();
         foreach (var node in tree.GetRoot(context.CancellationToken).DescendantNodes(n => n is not BaseMethodDeclarationSyntax))

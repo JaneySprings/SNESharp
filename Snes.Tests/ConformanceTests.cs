@@ -17,9 +17,14 @@ public class ConformanceTests {
         var count = (ushort)program.GetField("count")!.GetValue(null)!;
         var expected = ((ushort[])program.GetField("results")!.GetValue(null)!)[..count];
 
-        var console = Cli.Play(project, 240, $"Program_done:2,Program_results:{count * 2}");
-        Assert.That(console["Program_done"][0], Is.EqualTo(0xC0DE), "the program did not finish");
-        Assert.That(console["Program_results"], Is.EqualTo(expected));
         Assert.That(count, Is.GreaterThan(300));
+
+        // Release leaves out more code. Both write the same ROM file, so they take turns.
+        foreach (var configuration in (string[])["Debug", "Release"]) {
+            Cli.Dotnet(project, "build", "-v", "quiet", "-c", configuration);
+            var console = Cli.Play(project, 240, $"Program_done:2,Program_results:{count * 2}");
+            Assert.That(console["Program_done"][0], Is.EqualTo(0xC0DE), $"the program did not finish ({configuration})");
+            Assert.That(console["Program_results"], Is.EqualTo(expected), configuration);
+        }
     }
 }

@@ -62,6 +62,8 @@
       <_SnesAsset Include="@(AdditionalFiles)" Condition="'%(AdditionalFiles.SnesKind)' != ''" />
     </ItemGroup>
     <WriteLinesToFile File="$(IntermediateOutputPath)snes-assets.txt" Lines="@(_SnesAsset->'%(SnesKind)|%(SnesName)|%(FullPath)|%(SnesOptions)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <!-- All configurations write the same ROM file. This one changes when another configuration is built, and then the ROM is written again. -->
+    <WriteLinesToFile File="$(BaseIntermediateOutputPath)snes-configuration.txt" Lines="$(Configuration)" Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>
 
   <PropertyGroup Condition="'$(SnesDebug)' == 'true'">
@@ -69,7 +71,7 @@
   </PropertyGroup>
 
   <Target Name="SnesBuildRom" AfterTargets="Build" Condition="'$(SnesGame)' == 'true'" DependsOnTargets="SnesListAssets"
-          Inputs="@(IntermediateAssembly);@(AdditionalFiles);@(SnesNative);$(MSBuildAllProjects);$(IntermediateOutputPath)snes-assets.txt;$(IntermediateOutputPath)snes-sdk.txt;$(SnesSdk)tools/snesc.dll;$(SnesSdk)native/snes_rt.c;$(SnesSdk)native/snes_rt.h;$(SnesSdk)native/snes_spc.asm;$(SnesSdk)native/snes_sprite.asm"
+          Inputs="@(IntermediateAssembly);@(AdditionalFiles);@(SnesNative);$(MSBuildAllProjects);$(IntermediateOutputPath)snes-assets.txt;$(BaseIntermediateOutputPath)snes-configuration.txt;$(IntermediateOutputPath)snes-sdk.txt;$(SnesSdk)tools/snesc.dll;$(SnesSdk)native/snes_rt.c;$(SnesSdk)native/snes_rt.h;$(SnesSdk)native/snes_spc.asm;$(SnesSdk)native/snes_sprite.asm"
           Outputs="$(SnesRom);$(_SnesDebugFile)">
     <Exec Command="&quot;$(_SnesDotnet)&quot; &quot;$(SnesSdk)tools/snesc.dll&quot; rom --assembly &quot;@(IntermediateAssembly->'%(FullPath)')&quot; --assets &quot;$(MSBuildProjectDirectory)/$(IntermediateOutputPath)snes-assets.txt&quot; --work &quot;$(MSBuildProjectDirectory)/$(IntermediateOutputPath)snes&quot; --out &quot;$(SnesRom)&quot; --title &quot;$(SnesTitle)&quot; --sram $(SnesSramKilobytes) --region $(SnesRegion) --native &quot;@(SnesNative->'%(FullPath)', ';')&quot;" IgnoreExitCode="true">
       <Output TaskParameter="ExitCode" PropertyName="_SnesExitCode" />
