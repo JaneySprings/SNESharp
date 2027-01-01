@@ -1,11 +1,12 @@
-// Draws everything in Examples/assets. Colours per picture are limited to 15, like on the console.
+// Draws everything in Examples/assets, and the built-in font of the SDK. Colours per picture are limited to 15, like on the console.
 var folder = args.Length > 0 ? args[0] : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../Examples/assets"));
+var native = args.Length > 0 ? folder : Path.GetFullPath(Path.Combine(folder, "../../Snes.Sdk/native"));
 Directory.CreateDirectory(folder);
 Hero(); Creatures(); Bat(); Ship(); Tiles(); Mountains(); Forest(); Sunset(); World(); Layers();
 Sounds.SaveAll(folder);
 Sounds.SaveSongs(folder);
 Snapshots.Save(folder);
-Letters.Save(folder);
+Letters.Save(folder, native);
 Console.WriteLine($"Wrote {Directory.GetFiles(folder).Length} files to {folder}");
 
 string At(string name) => Path.Combine(folder, name);

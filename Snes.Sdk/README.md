@@ -64,3 +64,7 @@ With an extension that provides the `coreclr` debugger type, such as DotRush, an
     "problemMatcher": { "base": "$msCompile", "background": { "activeOnStart": true, "beginsPattern": "^\\s*Building", "endsPattern": "Waiting for the editor on port" } } }
 ] }
 ```
+
+## Licence
+
+MIT, see `LICENSE`. The toolchain and the sound driver in this package have licences of their own, see `ATTRIBUTION.md`.

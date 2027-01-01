@@ -61,14 +61,24 @@ void rt_mode7_load(void *image) {
     bgInitMapTileSet7(m->tiles, m->map, m->palette, m->tilesSize, 0);
 }
 
-void rt_mode7_transform(u8 angle, u16 scale) {
-    m7sx = scale;
-    m7sy = scale;
-    setMode7Rot(angle);
-}
+/* After rt_defer, changes of HDMA, scrolling and Mode 7 wait for rt_apply. Scroll positions are written in two halves: a
+   line that is drawn between them shows the wrong part of the picture. */
+static u8 rt_deferred;
+static void (*rt_mode7_changed)(void); /* a pointer, so that games without Mode 7 do not contain its code */
+static u8 rt_mode7_turned, rt_mode7_moved, rt_mode7_angle;
+static u16 rt_mode7_x, rt_mode7_y;
 
-void rt_mode7_look_at(u16 x, u16 y) {
-    u16 h, v;
+static void rt_mode7_apply(void) {
+    u16 x, y, h, v;
+    rt_mode7_changed = 0;
+    if (rt_mode7_turned) {
+        rt_mode7_turned = 0;
+        setMode7Rot(rt_mode7_angle);
+    }
+    if (!rt_mode7_moved) return;
+    rt_mode7_moved = 0;
+    x = rt_mode7_x;
+    y = rt_mode7_y;
     h = x - 128;
     v = y - 112;
     REG_M7X = x & 0xFF; REG_M7X = x >> 8;
@@ -77,7 +87,35 @@ void rt_mode7_look_at(u16 x, u16 y) {
     REG_M7VOFS = v & 0xFF; REG_M7VOFS = v >> 8;
 }
 
-static u8 rt_hdma_deferred;
+void rt_mode7_transform(u8 angle, u16 scale) {
+    m7sx = scale;
+    m7sy = scale;
+    rt_mode7_angle = angle;
+    rt_mode7_turned = 1;
+    rt_mode7_changed = rt_mode7_apply;
+    if (!rt_deferred) rt_mode7_apply();
+}
+
+void rt_mode7_look_at(u16 x, u16 y) {
+    rt_mode7_x = x;
+    rt_mode7_y = y;
+    rt_mode7_moved = 1;
+    rt_mode7_changed = rt_mode7_apply;
+    if (!rt_deferred) rt_mode7_apply();
+}
+
+static u8 rt_scroll_changed[4];
+static u16 rt_scroll_x[4], rt_scroll_y[4];
+
+void rt_scroll(u8 layer, u16 x, u16 y) {
+    if (!rt_deferred) {
+        bgSetScroll(layer, x, y);
+        return;
+    }
+    rt_scroll_x[layer] = x;
+    rt_scroll_y[layer] = y;
+    rt_scroll_changed[layer] = 1;
+}
 
 void rt_hdma_start(u8 channel, u8 mode, u8 reg, u8 *table) {
     u8 *ch;
@@ -90,16 +128,27 @@ void rt_hdma_start(u8 channel, u8 mode, u8 reg, u8 *table) {
     ch[3] = mem.mem.c.addr >> 8;
     ch[4] = mem.mem.c.bank;
     rt_hdma_mask = rt_hdma_mask | (1 << channel);
-    if (!rt_hdma_deferred) REG_HDMAEN = rt_hdma_mask;
+    if (!rt_deferred) REG_HDMAEN = rt_hdma_mask;
 }
 
 void rt_hdma_stop(u8 channel) {
     rt_hdma_mask = rt_hdma_mask & ~(1 << channel);
-    if (!rt_hdma_deferred) REG_HDMAEN = rt_hdma_mask;
+    if (!rt_deferred) REG_HDMAEN = rt_hdma_mask;
 }
 
-void rt_hdma_defer(void) { rt_hdma_deferred = 1; }
-void rt_hdma_apply(void) { REG_HDMAEN = rt_hdma_mask; }
+void rt_defer(void) { rt_deferred = 1; }
+
+void rt_apply(void) {
+    u8 i;
+    REG_HDMAEN = rt_hdma_mask;
+    for (i = 0; i < 4; i++) {
+        if (rt_scroll_changed[i]) {
+            rt_scroll_changed[i] = 0;
+            bgSetScroll(i, rt_scroll_x[i], rt_scroll_y[i]);
+        }
+    }
+    if (rt_mode7_changed) rt_mode7_changed(); /* after the layers: Mode 7 shares the registers of BG1 */
+}
 
 void rt_hdma_stop_all(void) { rt_hdma_mask = 0; REG_HDMAEN = 0; }
 

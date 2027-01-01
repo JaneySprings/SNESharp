@@ -8,6 +8,7 @@
     <Description>Templates for "dotnet new": a Super Nintendo game in C#, with the settings for Visual Studio Code.</Description>
     <PackageTags>dotnet-new;templates;snes;super-nintendo;gamedev;homebrew</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageOutputPath>$(ArtifactsFolder)packages/</PackageOutputPath>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <IncludeBuildOutput>false</IncludeBuildOutput>

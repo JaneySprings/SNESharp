@@ -27,15 +27,10 @@ public sealed class SnesGenerator : IIncrementalGenerator {
     public void Initialize(IncrementalGeneratorInitializationContext context) {
         var isGame = context.AnalyzerConfigOptionsProvider.Select((p, _) => IsGame(p.GlobalOptions));
         var debug = context.AnalyzerConfigOptionsProvider.Select((p, _) => p.GlobalOptions.TryGetValue("build_property.SnesDebug", out var value) && value.Equals("true", StringComparison.OrdinalIgnoreCase));
-        var assets = context.AdditionalTextsProvider.Combine(context.AnalyzerConfigOptionsProvider)
-            .Select((pair, _) => {
-                var options = pair.Right.GetOptions(pair.Left);
-                string Get(string key) => options.TryGetValue("build_metadata.AdditionalFiles." + key, out var v) ? v : "";
-                var kind = Get("SnesKind");
-                var name = Get("SnesName");
-                return kind == "" ? null : new Asset(kind, name == "" ? AssetNames.FromFile(pair.Left.Path) : name, Path.GetFileName(pair.Left.Path), Get("SnesInfo"));
-            })
-            .Where(a => a != null).Select((a, _) => a!).Collect();
+        // Written by the target SnesListAssets. One line for each asset: kind|name|path|options|description
+        var assets = context.AdditionalTextsProvider.Where(f => Path.GetFileName(f.Path) == "snes-assets.txt")
+            .SelectMany((file, token) => file.GetText(token)?.Lines.Select(l => l.ToString().Split('|')).Where(p => p.Length >= 5) ?? [])
+            .Select((p, _) => new Asset(p[0], p[1] == "" ? AssetNames.FromFile(p[2]) : p[1], Path.GetFileName(p[2]), p[4])).Collect();
         var source = assets.Combine(isGame).Select((pair, _) => pair.Right ? AssetSource(pair.Left) : null);
 
         context.RegisterSourceOutput(source, (output, text) => {

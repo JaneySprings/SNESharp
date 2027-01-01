@@ -118,6 +118,13 @@ public static class Video {
     /// the time for small video memory updates. Sprites, text and controllers are handled automatically at this point.
     /// </summary>
     [Native("rt_wait_vblank")] public static extern void WaitVBlank();
+    /// <summary>
+    /// From now on, <see cref="Bg.Scroll"/>, <see cref="Mode7"/> and <see cref="Hdma"/> wait for <see cref="Apply"/>.
+    /// Changes in the middle of a picture would show wrong lines. <c>Game.Run</c> does this for you.
+    /// </summary>
+    [Native("rt_defer")] public static extern void Defer();
+    /// <summary>Makes the changes that wait since <see cref="Defer"/>. Call it right after <see cref="WaitVBlank"/>.</summary>
+    [Native("rt_apply")] public static extern void Apply();
     /// <summary>Waits for a number of frames.</summary>
     [Native("WaitNVBlank")] public static extern void Wait(ushort frames);
 
@@ -157,7 +164,7 @@ public static class Color {
 /// <remarks>Most games call <c>Backgrounds.Load</c> from the engine, which uses these.</remarks>
 public static class Bg {
     /// <summary>Scrolls a layer. The position wraps around at the edges of the map.</summary>
-    [Native("bgSetScroll")] public static extern void Scroll(Layer layer, int x, int y = 0);
+    [Native("rt_scroll")] public static extern void Scroll(Layer layer, int x, int y = 0);
     /// <summary>Shows a layer.</summary>
     [Native("bgSetEnable")] public static extern void Show(Layer layer);
     /// <summary>Hides a layer.</summary>
@@ -279,13 +286,6 @@ public static class Hdma {
     [Native("rt_hdma_stop")] public static extern void Stop(byte channel);
     /// <summary>Stops all channels.</summary>
     [Native("rt_hdma_stop_all")] public static extern void StopAll();
-    /// <summary>
-    /// Makes <see cref="Start"/> and <see cref="Stop"/> wait for <see cref="Apply"/>. HDMA that begins in the middle of a
-    /// picture shows garbage once, and HDMA during loading can damage palettes. <c>Game.Run</c> does this for you.
-    /// </summary>
-    [Native("rt_hdma_defer")] public static extern void Defer();
-    /// <summary>Starts and stops the channels after <see cref="Defer"/>. Call it right after <see cref="Video.WaitVBlank"/>.</summary>
-    [Native("rt_hdma_apply")] public static extern void Apply();
 }
 
 /// <summary>Direct access to the most used hardware registers, for things the library does not cover.</summary>

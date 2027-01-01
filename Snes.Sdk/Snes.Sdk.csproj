@@ -7,6 +7,8 @@
     <Description>Write Super Nintendo games in C#: builds a console project into a .sfc ROM. Contains the hardware API, a small game engine, the C# to C translator and the 65816 toolchain.</Description>
     <PackageTags>snes;super-nintendo;65816;gamedev;roslyn;homebrew</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- A file and not just "MIT": the toolchain in the package has other licences, see ATTRIBUTION.md. -->
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageOutputPath>$(ArtifactsFolder)packages/</PackageOutputPath>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <IncludeBuildOutput>false</IncludeBuildOutput>
@@ -23,7 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="README.md;../ATTRIBUTION.md" Pack="true" PackagePath="/" />
+    <None Include="README.md;../LICENSE;../ATTRIBUTION.md" Pack="true" PackagePath="/" />
     <None Include="licenses/*" Pack="true" PackagePath="licenses/" />
     <None Include="build/*" Pack="true" PackagePath="build/" />
     <!-- What the C# compiler sees -->

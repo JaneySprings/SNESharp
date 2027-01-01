@@ -11,8 +11,6 @@ The `Snes.Sdk` package contains these works of others. Their licence texts are i
 | SNESMOD by Mukunda Johnson, part of PVSnesLib | sound driver in `toolchain/lib` | see PVSnesLib | https://github.com/alekmaul/pvsneslib/tree/4.8.0 |
 | clrdbg by Nikita Romanov, based on SharpDbg by MattParkerDev | Debug Adapter Protocol in `tools/snesc.dll` (`Snes.Build/Protocol`, unchanged copies from commit 546ecd1) | MIT | https://github.com/JaneySprings/clrdbg |
 
-The font `native/font.png` is derived from a font in the PVSnesLib examples.
-
 The translator runs 816-tcc and WLA DX as separate programs.
 
 Not part of the package, but downloaded by `setup.sh` for playing: Mesen 2 (GPL 3, https://github.com/SourMesen/Mesen2)

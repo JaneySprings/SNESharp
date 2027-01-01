@@ -29,20 +29,25 @@
     <Compile Include="$(SnesSdk)engine/*.cs" LinkBase="Engine" Visible="false" />
     <CompilerVisibleProperty Include="SnesGame" />
     <CompilerVisibleProperty Include="SnesDebug" />
-    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="SnesKind" />
-    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="SnesName" />
-    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="SnesInfo" />
   </ItemGroup>
 
-  <!-- Asset items become additional files, where the source generator sees them (also in the editor). -->
   <ItemGroup>
-    <AdditionalFiles Include="@(SnesBackground)" SnesKind="Background" SnesName="%(Name)" SnesInfo="%(Colors) colours, palette %(Palette)" SnesOptions="Colors=%(Colors),Palette=%(Palette),Priority=%(Priority)" />
-    <AdditionalFiles Include="@(SnesSprite)" SnesKind="Sprite" SnesName="%(Name)" SnesInfo="%(Size)x%(Size) frames" SnesOptions="Size=%(Size)" />
-    <AdditionalFiles Include="@(SnesMode7)" SnesKind="Mode7" SnesName="%(Name)" />
-    <AdditionalFiles Include="@(SnesMusic)" SnesKind="Music" SnesName="%(Name)" />
-    <AdditionalFiles Include="@(SnesSound)" SnesKind="Sound" SnesName="%(Name)" />
-    <AdditionalFiles Include="@(SnesFont)" SnesKind="Font" SnesName="%(Name)" />
-    <AdditionalFiles Include="@(SnesBinary)" SnesKind="Binary" SnesName="%(Name)" />
+    <_SnesAsset Include="@(SnesBackground)" SnesKind="Background" SnesName="%(Name)" SnesInfo="%(Colors) colours, palette %(Palette)" SnesOptions="Colors=%(Colors),Palette=%(Palette),Priority=%(Priority)" />
+    <_SnesAsset Include="@(SnesSprite)" SnesKind="Sprite" SnesName="%(Name)" SnesInfo="%(Size)x%(Size) frames" SnesOptions="Size=%(Size)" />
+    <_SnesAsset Include="@(SnesMode7)" SnesKind="Mode7" SnesName="%(Name)" />
+    <_SnesAsset Include="@(SnesMusic)" SnesKind="Music" SnesName="%(Name)" />
+    <_SnesAsset Include="@(SnesSound)" SnesKind="Sound" SnesName="%(Name)" />
+    <_SnesAsset Include="@(SnesFont)" SnesKind="Font" SnesName="%(Name)" />
+    <_SnesAsset Include="@(SnesBinary)" SnesKind="Binary" SnesName="%(Name)" />
+  </ItemGroup>
+
+  <!--
+    The source generator gets a list of the assets, also in the editor. Do not pass the assets themselves as additional files:
+    Roslyn tries to read those as text. For each picture or sound it fails, and an editor waits one second before it can
+    show the first completion list.
+  -->
+  <ItemGroup Condition="'$(SnesGame)' == 'true'">
+    <AdditionalFiles Include="$(IntermediateOutputPath)snes-assets.txt" Visible="false" />
   </ItemGroup>
 
   <!--
@@ -56,12 +61,8 @@
     <ItemGroup><CustomAdditionalCompileInputs Include="$(IntermediateOutputPath)snes-sdk.txt" /></ItemGroup>
   </Target>
 
-  <!-- C# assembly (with the C program inside) + assets -> ROM -->
-  <Target Name="SnesListAssets" AfterTargets="CoreCompile" Condition="'$(SnesGame)' == 'true'">
-    <ItemGroup>
-      <_SnesAsset Include="@(AdditionalFiles)" Condition="'%(AdditionalFiles.SnesKind)' != ''" />
-    </ItemGroup>
-    <WriteLinesToFile File="$(IntermediateOutputPath)snes-assets.txt" Lines="@(_SnesAsset->'%(SnesKind)|%(SnesName)|%(FullPath)|%(SnesOptions)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  <Target Name="SnesListAssets" BeforeTargets="CoreCompile" Condition="'$(SnesGame)' == 'true'">
+    <WriteLinesToFile File="$(IntermediateOutputPath)snes-assets.txt" Lines="@(_SnesAsset->'%(SnesKind)|%(SnesName)|%(FullPath)|%(SnesOptions)|%(SnesInfo)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <!-- All configurations write the same ROM file. This one changes when another configuration is built, and then the ROM is written again. -->
     <WriteLinesToFile File="$(BaseIntermediateOutputPath)snes-configuration.txt" Lines="$(Configuration)" Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>
@@ -70,8 +71,9 @@
     <_SnesDebugFile>$([System.IO.Path]::ChangeExtension('$(SnesRom)', '.debug.json'))</_SnesDebugFile>
   </PropertyGroup>
 
+  <!-- C# assembly (with the C program inside) + assets -> ROM -->
   <Target Name="SnesBuildRom" AfterTargets="Build" Condition="'$(SnesGame)' == 'true'" DependsOnTargets="SnesListAssets"
-          Inputs="@(IntermediateAssembly);@(AdditionalFiles);@(SnesNative);$(MSBuildAllProjects);$(IntermediateOutputPath)snes-assets.txt;$(BaseIntermediateOutputPath)snes-configuration.txt;$(IntermediateOutputPath)snes-sdk.txt;$(SnesSdk)tools/snesc.dll;$(SnesSdk)native/snes_rt.c;$(SnesSdk)native/snes_rt.h;$(SnesSdk)native/snes_spc.asm;$(SnesSdk)native/snes_sprite.asm"
+          Inputs="@(IntermediateAssembly);@(_SnesAsset);@(SnesNative);$(MSBuildAllProjects);$(IntermediateOutputPath)snes-assets.txt;$(BaseIntermediateOutputPath)snes-configuration.txt;$(IntermediateOutputPath)snes-sdk.txt;$(SnesSdk)tools/snesc.dll;$(SnesSdk)native/snes_rt.c;$(SnesSdk)native/snes_rt.h;$(SnesSdk)native/snes_spc.asm;$(SnesSdk)native/snes_sprite.asm"
           Outputs="$(SnesRom);$(_SnesDebugFile)">
     <Exec Command="&quot;$(_SnesDotnet)&quot; &quot;$(SnesSdk)tools/snesc.dll&quot; rom --assembly &quot;@(IntermediateAssembly->'%(FullPath)')&quot; --assets &quot;$(MSBuildProjectDirectory)/$(IntermediateOutputPath)snes-assets.txt&quot; --work &quot;$(MSBuildProjectDirectory)/$(IntermediateOutputPath)snes&quot; --out &quot;$(SnesRom)&quot; --title &quot;$(SnesTitle)&quot; --sram $(SnesSramKilobytes) --region $(SnesRegion) --native &quot;@(SnesNative->'%(FullPath)', ';')&quot;" IgnoreExitCode="true">
       <Output TaskParameter="ExitCode" PropertyName="_SnesExitCode" />

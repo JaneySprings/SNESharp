@@ -167,6 +167,11 @@ public static class Tilemap {
         changes++;
     }
 
+    /// <summary>Moves the layer to the camera. <see cref="Game.Run"/> calls it after each update.</summary>
+    public static void End() {
+        if (loaded) Bg.Scroll(Layer.Bg1, CameraX, 0);
+    }
+
     /// <summary>Uploads changes. Must run right after the vertical blank starts; <see cref="Game.Run"/> does it.</summary>
     public static void Flush() {
         if (!loaded) return;
@@ -183,7 +188,6 @@ public static class Tilemap {
             Vram.Write((ushort)(address + 33), (ushort)(entry + 17));
         }
         changes = 0;
-        Bg.Scroll(Layer.Bg1, CameraX, 0);
     }
 
     // The map is two screens of 32x32 entries side by side: 16 level columns each.

@@ -45,13 +45,14 @@ public static class Game {
     /// <param name="onUpdate">Called once per frame.</param>
     public static void Run(Action start, Action onUpdate) {
         Video.ScreenOff();
-        Hdma.Defer();
+        Video.Defer();
         Load(start, onUpdate);
         while (true) {
             update();
             Sprites.End();
+            Tilemap.End();
             Video.WaitVBlank();
-            Hdma.Apply();
+            Video.Apply();
             Tilemap.Flush();
             Frame++;
             if (nextStart != null) {
@@ -101,8 +102,9 @@ public static class Game {
         Pad.Forget();
         update();
         Sprites.End();
+        Tilemap.End();
         Video.WaitVBlank();
-        Hdma.Apply();
+        Video.Apply();
         Tilemap.Flush();
         Video.FadeIn();
     }

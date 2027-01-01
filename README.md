@@ -1,6 +1,10 @@
 # SNES games in C#
 
-Write Super Nintendo games in C#, with IntelliSense, and get a real `.sfc` ROM.
+Write Super Nintendo games in C#, with IntelliSense and a debugger, and get a real `.sfc` ROM.
+
+![Visual Studio Code stopped at a breakpoint in a game, with the local variables, and the game running in the emulator](docs/screenshot.png)
+
+> **Early version.** It works on Macs with Apple silicon only, and names and behaviour can still change.
 
 ```
 C# ──Roslyn──▶ C ──816-tcc──▶ 65816 assembler ──wla-dx──▶ game.sfc ──▶ Mesen
@@ -13,7 +17,7 @@ C# ──Roslyn──▶ C ──816-tcc──▶ 65816 assembler ──wla-dx�
 dotnet run --project Examples/10-Platformer   # builds the ROM and plays it
 ```
 
-You need macOS on Apple silicon and the .NET 10 SDK.
+You need a Mac with Apple silicon and the .NET 10 SDK.
 
 **VS Code / VSCodium** with [DotRush](https://github.com/JaneySprings/DotRush): `Cmd+Shift+B` runs the game of the open file, `F5` runs DotRush's active project. Hovering over anything from `Snes` shows its documentation, and things the console cannot do are underlined as `SNES…` errors while you type.
 
@@ -190,7 +194,7 @@ All of [PVSnesLib](https://github.com/alekmaul/pvsneslib) can be reached this wa
 | `Snes.Sdk` | Packs all of this and the toolchain into the NuGet package |
 | `Snes.Templates` | The template for `dotnet new snes` |
 | `Snes.Tests` | Tests the finished package: the same code on .NET and on the emulated console, all examples, new projects with and without the template |
-| `Snes.Art` | Draws the pictures and composes the music of the examples |
+| `Snes.Art` | Draws the pictures and fonts, and composes the music |
 | `Examples` | Use the package like any other project |
 | `artifacts` | Built: `packages` is the local NuGet source, `bin` has the assemblies |
 | `tools` | Downloaded by `setup.sh`: PVSnesLib and the emulator |
@@ -209,6 +213,6 @@ dotnet run -- --shot picture.png --frames 300 --input "100-160:right+b" --read P
 
 ## Licences
 
-See [ATTRIBUTION.md](ATTRIBUTION.md). The package contains programs under the GPL and LGPL; read it before you publish the package. The MIT-licensed PVSnesLib library becomes part of every ROM.
+This project is under the [MIT licence](LICENSE). The `Snes.Sdk` package also contains works of others, among them programs under the GPL and LGPL: see [ATTRIBUTION.md](ATTRIBUTION.md). The MIT-licensed PVSnesLib library becomes part of every ROM.
 
-Pictures, music and sounds in `Examples/assets` were made for this project by `Snes.Art`.
+All pictures, fonts, music and sounds were made for this project: `Snes.Art` draws and composes them. That includes the built-in font, which becomes part of the ROMs.

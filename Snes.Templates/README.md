@@ -20,3 +20,5 @@ dotnet new snes -o MyGame --sdk-source /path/to/SNES-devkit/artifacts/packages
 ```
 
 Needs the .NET 10 SDK, macOS on Apple silicon, and the emulator Mesen or ares.
+
+Licence: MIT.
