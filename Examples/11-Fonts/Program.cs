@@ -3,6 +3,10 @@
 // A font is a PNG with 128x48 pixels: 96 characters of 8x8, 16 in a row, in ASCII order. Fonts.csproj lists it as
 // <SnesFont>, and it appears here as Assets.GoldenFont. To make your own, paint over Examples/assets/golden-font.png.
 
+using Snes;
+
+namespace Fonts;
+
 static class Program {
     const string Title = "SUPER C#";
 

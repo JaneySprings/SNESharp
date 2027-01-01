@@ -1,3 +1,7 @@
+using Snes;
+
+namespace GameNamespace;
+
 /// <summary>The player walks in all directions and stays on the screen.</summary>
 static class Player {
     // Positions and speeds are in 1/16 pixels, because there are no fractions: 24 is 1.5 pixels per frame.

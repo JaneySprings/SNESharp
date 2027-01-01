@@ -1,4 +1,7 @@
 using System;
+using Snes;
+
+namespace Conformance;
 
 // Language conformance: Run() is executed on .NET and on the emulated console, and both must produce the same numbers.
 // Every check stays within what the SNES subset promises: 16-bit int results, 32 bits with long.
@@ -16,6 +19,24 @@ struct Point {
     public byte Auto { get; set; }
 }
 
+// Small properties are written in place of their call in Release builds.
+struct Box {
+    public short X;
+    public byte Small;
+    public Point At;
+    public short Whole => (short)(X >> 4);
+    public int FromCamera => Whole - Camera;     // uses another property and a static field
+    public byte Cut => (byte)(X + 1);            // loses the upper half
+    public ushort Unsigned => Small;             // decides how the result is compared and shifted
+    public bool Far => Whole > 100 || X < 0;
+    public int Nested => At.Twice + At.Height;
+    public sbyte Side => X < 0 ? (sbyte)-1 : (sbyte)1;
+    public long Big => X * 1000L;
+    public int Self() => Whole + FromCamera;
+    public static short Camera;
+    public static int Doubled => Camera * 2;
+}
+
 struct Actor {
     public byte Kind;
     public Point At;
@@ -26,7 +47,7 @@ struct Actor {
 }
 
 static class Program {
-    public static ushort[] results = new ushort[400];
+    public static ushort[] results = new ushort[700];
     public static ushort count;
     public static ushort done;
 
@@ -103,6 +124,7 @@ static class Program {
         Mark(10); Put(LeavesOut());
         LongMath();
         Helpers();
+        Properties();
         Library();
     }
 
@@ -191,6 +213,28 @@ static class Program {
         actors[1] = new Actor { Kind = 9, At = new Point { X = 1, Y = 2 } }; Put(actors[1].Kind); Put(actors[1].At.Y); Put(actors[1].Alive);
         Put(Larger(actors[2], actors[1]));
     }
+
+    static Box box;
+    static Box[] boxes = new Box[3];
+    static int Reads() { calls++; return 1; }
+    static ref Box Pick() { calls++; return ref boxes[1]; }
+
+    static void Properties() {
+        Mark(78);
+        Box.Camera = 7;
+        box.At = new Point(5, -6);
+        for (short x = -700; x < 5000; x += 1111) {
+            box.X = x; box.Small = (byte)x; boxes[1] = box;
+            Put(box.Whole); Put(box.FromCamera); Put(box.Cut); Put(box.Far); Put(!box.Far); Put(box.Nested); Put(box.Side); Put(box.Big); Put(box.Self());
+            Put(box.Unsigned - 300 < 0); Put(box.Whole * 3 - box.Whole / 2); Put(-box.Whole >> 1); Put(box.Unsigned << 4 >> 2);
+            ref Box r = ref boxes[1]; Put(r.Whole); Put(r.FromCamera);
+            Box copy = boxes[1]; copy.X++; Put(copy.Whole); Put(boxes[1].Far ? 1 : 2);
+            Put(Through(in box));
+        }
+        Put(Box.Doubled);
+        calls = 0; Put(boxes[Reads()].FromCamera); Put(Pick().Whole); Put(calls);
+    }
+    static int Through(in Box b) => b.Whole + b.Cut;
 
     static void Move(ref Actor actor, short by) { actor.At.X += by; actor.At.Y -= by; }
     static void Make(out Point p, short n) { p = new Point(n, (short)(n * 2)); }

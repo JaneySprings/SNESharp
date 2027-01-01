@@ -3,6 +3,10 @@
 // A SpriteSet is a loaded sheet. Draw shows one of its frames, and must be called again in every frame: sprites that are
 // not drawn disappear. The console can show 128 sprites, and 32 on one line; on a crowded line some are missing.
 
+using Snes;
+
+namespace SpritesDemo;
+
 static class Program {
     const byte MaxSlimes = 40;
 

@@ -1,3 +1,7 @@
+using Snes;
+
+namespace Platformer;
+
 /// <summary>Bats fly to and fro in waves, also through walls. After a hit they fall out of the level.</summary>
 static class Bats {
     const short Speed = 14;        // 1/16 pixels per frame
@@ -16,7 +20,7 @@ static class Bats {
         if (bat.Defeated) {
             bat.Body.Fall();
             bat.Body.Y += bat.Body.SpeedY;
-            return; // Enemies removes it below the screen
+            return; // Enemy.Update removes it below the screen
         }
         bat.Body.X += bat.Body.SpeedX;
         // An angle is a byte, and 256 steps are a full turn: one wave takes 64 frames.

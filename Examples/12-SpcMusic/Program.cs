@@ -8,6 +8,10 @@
 //
 // The project file adds all .spc files in a folder with one line, and the list below shows whatever is there.
 
+using Snes;
+
+namespace SpcMusic;
+
 static class Program {
     const byte Rows = 16;
 

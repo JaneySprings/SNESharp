@@ -37,6 +37,15 @@ public class TemplateTests {
         Assert.That(console["Player_Body"][1], Is.EqualTo(104 << 4));
     });
 
+    /// <summary>The namespace has the name of the game, but it must not hide a type of the same name.</summary>
+    [TestCase("SpaceRace", "SpaceRace")]
+    [TestCase("Player", "MyPlayer")]
+    public void NamespaceOfTheGame(string name, string expected) => InFolder((folder, store) => {
+        Cli.Dotnet(folder, ["new", "snes", "-o", name, "--sdk-source", Path.Combine(Cli.Root, "artifacts/packages"), .. store]);
+        Assert.That(File.ReadAllText(Path.Combine(folder, name, "Player.cs")), Does.Contain($"namespace {expected};"));
+        Cli.Dotnet(Path.Combine(folder, name), "build", "-warnaserror");
+    });
+
     [Test]
     public void NoNugetConfigWithoutSource() => InFolder((folder, store) => {
         Cli.Dotnet(folder, ["new", "snes", "-o", "MyGame", "--skipRestore", .. store]);

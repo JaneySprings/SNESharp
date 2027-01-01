@@ -4,10 +4,15 @@
 //   Program.cs   the scenes: title and play
 //   Level.cs     tiles, and loading a level
 //   Player.cs    the hero
+//   Enemy.cs     one enemy of any kind
 //   Enemies.cs   all enemies: one array that the kinds of enemies share
 //   Slimes.cs    the behaviour of one kind
 //   Bats.cs      the behaviour of another kind
 //   Hud.cs       coins and lives
+
+using Snes;
+
+namespace Platformer;
 
 static class Program {
     static void Main() {

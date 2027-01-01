@@ -13,7 +13,7 @@ public class PackageTests {
             var game = Path.Combine(folder, "MyGame");
             Cli.Dotnet(folder, ["new", "console", "-o", "MyGame", .. template]);
             Cli.Dotnet(game, "add", "package", "Snes.Sdk");
-            if (program != null) File.WriteAllText(Path.Combine(game, "Program.cs"), program);
+            if (program != null) File.WriteAllText(Path.Combine(game, "Program.cs"), "using Snes;\n" + program);
             test(game);
         } finally {
             Directory.Delete(folder, recursive: true);
@@ -62,13 +62,14 @@ public class PackageTests {
             const bool Cheats = false;
             static ushort used, unused;
             static byte[] deadArray = new byte[1000];
+            static Body body;
             static void Main() {
                 int unread = 5;
                 if (Cheats && Pad.Held(Key.A)) Dead();
         #if DEBUG
                 DebugOnly();
         #endif
-                while (true) { used++; Video.WaitVBlank(); }
+                while (true) { used += (ushort)body.PixelX; Video.WaitVBlank(); }
                 Dead();
                 static void DeadLocal() => deadArray[1] = 1;
             }
@@ -84,14 +85,62 @@ public class PackageTests {
         }
         var release = Names("Release");
         Assert.That(release, Does.Contain(" Program_Main").And.Contain(" Program_used"));
-        foreach (var name in (string[])["Dead", "dead", "DebugOnly", "Program_unused", "Unused", "Mode7", "Tilemap"]) Assert.That(release, Does.Not.Contain(name));
+        foreach (var name in (string[])["Dead", "dead", "DebugOnly", "Program_unused", "Unused", "Mode7", "Tilemap", "PixelX" /* written in place of the call */]) Assert.That(release, Does.Not.Contain(name));
         Assert.That(File.ReadAllText(Directory.GetFiles(Path.Combine(game, "obj/Release"), "game.c", SearchOption.AllDirectories).Single()), Does.Not.Contain("unread"));
 
         // Changing the configuration replaces the ROM, also if it was built before.
         var rom = File.ReadAllBytes(Path.Combine(game, "bin/MyGame.sfc"));
-        Assert.That(Names("Debug"), Does.Contain("DebugOnly"));
+        Assert.That(Names("Debug"), Does.Contain("DebugOnly").And.Contain("PixelX"));
         Assert.That(Names("Release"), Does.Not.Contain("DebugOnly"));
         Assert.That(File.ReadAllBytes(Path.Combine(game, "bin/MyGame.sfc")), Is.EqualTo(rom));
+    });
+
+    /// <summary>A game that uses a library, which uses another one that the game uses as well.</summary>
+    [Test]
+    public void ClassLibraries() => InNewProject("""
+        using Shapes;
+        namespace MyGame;
+        static class Program {
+            static Box box;
+            static ushort result;
+            static void Main() {
+                box.Grow(20);
+                result = (ushort)(box.Twice + Tools.Count + Numbers.Tools.One());
+                while (true) Video.WaitVBlank();
+            }
+        }
+        """, [], game => {
+        var root = Path.GetDirectoryName(game)!;
+        foreach (var (name, code) in new[] {
+            ("Numbers", "namespace Numbers; public static class Tools { public static int One() => 1; }"),
+            ("Shapes", """
+                using Snes;
+                namespace Shapes;
+                public struct Box {
+                    public ushort Size;
+                    public int Twice => Size * 2;
+                    public void Grow(ushort by) { Size += by; Tools.Count += (byte)Numbers.Tools.One(); if (Pad.Held(Key.A)) Size = 0; }
+                }
+                public static class Tools { public static byte Count = 5; }
+                """),
+        }) {
+            Cli.Dotnet(root, "new", "classlib", "-o", name);
+            File.Delete(Path.Combine(root, name, "Class1.cs"));
+            File.WriteAllText(Path.Combine(root, name, "Code.cs"), code);
+            Cli.Dotnet(Path.Combine(root, name), "add", "package", "Snes.Sdk");
+        }
+        Cli.Dotnet(Path.Combine(root, "Shapes"), "add", "reference", "../Numbers");
+        Cli.Dotnet(game, "add", "reference", "../Shapes", "../Numbers");
+        foreach (var configuration in (string[])["Debug", "Release"]) {
+            Cli.Dotnet(game, "build", "-warnaserror", "-c", configuration);
+            Assert.That(Cli.Play(game, 60, "Program_result:2")["Program_result"][0], Is.EqualTo(40 + 6 + 1), configuration);
+        }
+
+        // Mistakes appear in the library itself, also in code that no game uses.
+        File.AppendAllText(Path.Combine(root, "Shapes/Code.cs"), "\nstatic class Bad { static void Unused() { float f = 1.5f; } }");
+        var (code2, output) = Cli.TryDotnet(Path.Combine(root, "Shapes"), "build");
+        Assert.That(code2, Is.Not.Zero);
+        Assert.That(output, Does.Contain("error SNES003"));
     });
 
     [TestCase("float speed = 1.5f;", "SNES003")]

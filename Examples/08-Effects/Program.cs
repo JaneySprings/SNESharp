@@ -5,6 +5,10 @@
 // Colour math   mixes layers with each other or with one colour: glass, night, flashes
 // Mosaic and brightness   for transitions
 
+using Snes;
+
+namespace EffectsDemo;
+
 static class Program {
     // An enum is a byte here. It makes the numbers of the effects readable and costs nothing.
     enum Effect : byte { Gradient, Wave, Spotlight, Transparency, Night, Mosaic, Brightness, Count }

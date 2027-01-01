@@ -2,6 +2,10 @@
 //
 // A scene is a pair of methods: Start loads it while the screen is off, Update runs 60 times per second.
 
+using Snes;
+
+namespace GameNamespace;
+
 static class Program {
     static void Main() {
         Audio.Start();

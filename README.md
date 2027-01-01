@@ -68,7 +68,23 @@ That is all: the package brings the compiler, the assembler, the engine and the 
 dotnet nuget add source /path/to/SNES-devkit/artifacts/packages --name snes
 ```
 
-The unchanged template already works, because `Console.WriteLine` writes to the screen. Top-level statements are fine for a real game too; local functions can share their variables. The [package readme](Snes.Sdk/README.md) has a small example.
+The unchanged template already works, because `Console.WriteLine` writes to the screen. Top-level statements are fine for a real game too; local functions can share their variables. The [package readme](Snes.Sdk/README.md) has a small example. Projects with `<ImplicitUsings>enable</ImplicitUsings>`, like this one, get only `using System;` from it: `using Snes;` is always written in the file.
+
+### Namespaces and class libraries
+
+The engine is in the namespace `Snes`, so files start with `using Snes;`. Namespaces cost nothing. In the ROM, names have only the class: `Platformer.Player.Body` is `Player_Body`, for example for `--read`. If two namespaces have a class with the same name, the second one gets a number, `Player_Body_2`.
+
+Give a namespace another name than your classes and those of the engine. Inside `namespace Sprites;`, the name `Sprites` no longer means the class of the engine.
+
+Code for several games can go into a class library:
+
+```sh
+dotnet new classlib -o MyLibrary
+dotnet add MyLibrary package Snes.Sdk
+dotnet add MyGame reference MyLibrary
+```
+
+The translator needs source code, so the game compiles the files of the library together with its own. That has three effects: only the parts that the game uses get into the ROM, `internal` members are visible to the game, and libraries that exist only as a `.dll` or NuGet package do not work. Pictures, music and sounds belong in the project of the game.
 
 ### Assets
 
@@ -155,6 +171,8 @@ There is no .NET on the console: no garbage collector, no heap, 128 KB of RAM, a
 ### What ends up in the ROM
 
 Only what the game uses: methods and fields that nothing reaches from `Main`, unused assets and unused parts of the SDK stay out. So does code that can never run, for example behind `const bool Cheats = false;`, with everything that only this code needs.
+
+Small properties cost nothing in Release builds: `body.PixelX` is written in place of the call if the property is one short expression (`=>`) without method calls. Methods are always called, and so are all properties in Debug builds, where you can step into them. So measure the speed of a game with `dotnet run -c Release`.
 
 `dotnet build -c Release` also leaves out `#if DEBUG` code, local variables that are never read, and the file for the debugger. Otherwise both configurations make the same code: short methods are not inlined, and a field that only gets values stays (the compiler warns about private ones, CS0414). Both write `bin/<name>.sfc`, so the last build wins.
 

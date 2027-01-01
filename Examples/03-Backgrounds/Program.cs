@@ -6,6 +6,10 @@
 //           BG2      mountains, 256 pixels wide
 //   back    backdrop one colour, visible where everything else is transparent
 
+using Snes;
+
+namespace BackgroundsDemo;
+
 static class Program {
     static SpriteSet hero;
     static ushort camera;

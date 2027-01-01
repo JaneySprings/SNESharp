@@ -11,7 +11,7 @@ internal static class Rules {
     public static readonly DiagnosticDescriptor NotSupported = Make("SNES001", "Not supported on the SNES",
         "{0} cannot be compiled for the SNES. {1}");
     public static readonly DiagnosticDescriptor NoNative = Make("SNES002", "No SNES implementation",
-        "'{0}' has no SNES implementation. Only the Snes library, [Native] members and your own code can be used.");
+        "'{0}' has no SNES implementation. Only the Snes library, [Native] members and your own code can be used. A class library must use the Snes.Sdk package, too.");
     public static readonly DiagnosticDescriptor TypeNotSupported = Make("SNES003", "Type not supported on the SNES",
         "Type '{0}' cannot be used on the SNES. {1}");
     public static readonly DiagnosticDescriptor ConstantTooLarge = Make("SNES004", "Constant does not fit in 16 bits",

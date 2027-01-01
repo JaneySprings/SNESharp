@@ -4,6 +4,10 @@
 //   Map:        D-pad moves, L/R rotate, X/B zoom
 //   Landscape:  D-pad flies
 
+using Snes;
+
+namespace Mode7Demo;
+
 static class Program {
     static SpriteSet ship;
     static ushort x = 512, y = 512; // the picture has 1024x1024 pixels

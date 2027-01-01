@@ -3,6 +3,10 @@
 // SaveData.csproj gives the cartridge 8 KB of memory with <SnesSramKilobytes>. The emulator keeps it in a .srm file, so
 // the best score survives a restart.
 
+using Snes;
+
+namespace SaveData;
+
 // Everything that is saved. Any struct works.
 struct Progress {
     public ushort Best;

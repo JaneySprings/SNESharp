@@ -12,7 +12,7 @@ public class ConformanceTests {
 
         var context = new AssemblyLoadContext("conformance");
         context.LoadFromAssemblyPath(Path.Combine(project, "bin/Debug/net10.0/Snes.dll"));
-        var program = context.LoadFromAssemblyPath(Path.Combine(project, "bin/Debug/net10.0/Conformance.dll")).GetType("Program")!;
+        var program = context.LoadFromAssemblyPath(Path.Combine(project, "bin/Debug/net10.0/Conformance.dll")).GetType("Conformance.Program")!;
         program.GetMethod("Run")!.Invoke(null, null);
         var count = (ushort)program.GetField("count")!.GetValue(null)!;
         var expected = ((ushort[])program.GetField("results")!.GetValue(null)!)[..count];

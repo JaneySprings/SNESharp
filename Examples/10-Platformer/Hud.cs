@@ -1,3 +1,7 @@
+using Snes;
+
+namespace Platformer;
+
 /// <summary>The line at the top: coins and lives.</summary>
 static class Hud {
     public static byte Coins, Lives;

@@ -3,6 +3,10 @@
 // This example calls the hardware step by step to show what happens. The other examples let Screen.Start and Game.Run
 // do the same work.
 
+using Snes;
+
+namespace HelloWorld;
+
 static class Program {
     static ushort seconds;
 

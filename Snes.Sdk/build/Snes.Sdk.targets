@@ -2,12 +2,16 @@
   <PropertyGroup>
     <!-- Only programs become ROMs -->
     <SnesGame Condition="'$(SnesGame)' == '' And '$(OutputType)' == 'Exe'">true</SnesGame>
+    <!-- Class libraries for games. Their source code becomes a part of the game, see SnesAddLibraries. -->
+    <SnesLibrary Condition="'$(SnesLibrary)' == '' And '$(SnesGame)' != 'true' And '$(OutputType)' != 'Exe' And '$(OutputType)' != 'WinExe'">true</SnesLibrary>
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
     <SnesRom Condition="'$(SnesRom)' == ''">$(MSBuildProjectDirectory)/bin/$(AssemblyName).sfc</SnesRom>
     <SnesTitle Condition="'$(SnesTitle)' == ''">$(AssemblyName)</SnesTitle>
     <!-- Breakpoints and variables in the editor: writes bin/<game>.debug.json next to the ROM. -->
     <SnesDebug Condition="'$(SnesDebug)' == '' And '$(Configuration)' == 'Debug'">true</SnesDebug>
     <UseAppHost>false</UseAppHost>
-    <!-- System.Linq, System.IO and so on do not exist on the console; "System" and "Snes" are added below. -->
+    <!-- System.Linq, System.IO and so on do not exist on the console. Only "System" stays in games that ask for implicit usings, like those of "dotnet new console". -->
+    <_SnesUsingSystem Condition="'$(SnesGame)' == 'true' And ('$(ImplicitUsings)' == 'enable' Or '$(ImplicitUsings)' == 'true')">true</_SnesUsingSystem>
     <ImplicitUsings>disable</ImplicitUsings>
     <!-- CS0649: fields start at zero on the console. CS0626: [Native] methods have no body. -->
     <NoWarn>$(NoWarn);CS0649;CS0626</NoWarn>
@@ -21,13 +25,16 @@
     <RunArguments>"$(SnesSdk)tools/snesc.dll" run "$(SnesRom)" --emulator "$(SnesEmulator)"</RunArguments>
   </PropertyGroup>
 
-  <ItemGroup Condition="'$(SnesGame)' == 'true'">
+  <ItemGroup Condition="'$(_SnesUsingSystem)' == 'true'">
     <Using Include="System" />
-    <Using Include="Snes" />
     <Using Include="Snes.Random" Alias="Random" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(SnesGame)' == 'true' Or '$(SnesLibrary)' == 'true'">
     <!-- The engine is compiled into each game. Methods that are not used do not take space in the ROM. -->
-    <Compile Include="$(SnesSdk)engine/*.cs" LinkBase="Engine" Visible="false" />
+    <Compile Include="$(SnesSdk)engine/*.cs" LinkBase="Engine" Visible="false" SnesEngine="true" />
     <CompilerVisibleProperty Include="SnesGame" />
+    <CompilerVisibleProperty Include="SnesLibrary" />
     <CompilerVisibleProperty Include="SnesDebug" />
   </ItemGroup>
 
@@ -49,6 +56,40 @@
   <ItemGroup Condition="'$(SnesGame)' == 'true'">
     <AdditionalFiles Include="$(IntermediateOutputPath)snes-assets.txt" Visible="false" />
   </ItemGroup>
+
+  <!--
+    The translator needs source code, and a class library is a finished .dll. So a game compiles the files of the libraries
+    that it references, instead of using their .dll. Building the library by itself still checks its code.
+  -->
+  <Target Name="SnesGetLibrarySources" Condition="'$(SnesLibrary)' == 'true'" Returns="@(_SnesSource)">
+    <MSBuild Condition="'@(ProjectReference)' != ''" Projects="@(ProjectReference)" Targets="SnesGetLibrarySources" SkipNonexistentTargets="true">
+      <Output TaskParameter="TargetOutputs" ItemName="_SnesSource" />
+    </MSBuild>
+    <ItemGroup><_SnesSource Include="@(Compile->'%(FullPath)')" Condition="'%(Compile.SnesEngine)' != 'true'" /></ItemGroup>
+  </Target>
+
+  <Target Name="SnesAddLibraries" BeforeTargets="AssignProjectConfiguration" Condition="('$(SnesGame)' == 'true' Or '$(SnesLibrary)' == 'true') And '@(ProjectReference)' != ''">
+    <MSBuild Projects="@(ProjectReference)" Targets="SnesGetLibrarySources" SkipNonexistentTargets="true">
+      <Output TaskParameter="TargetOutputs" ItemName="_SnesLibrarySource" />
+    </MSBuild>
+    <!-- Two libraries can use the same third one. -->
+    <RemoveDuplicates Inputs="@(_SnesLibrarySource)"><Output TaskParameter="Filtered" ItemName="_SnesLibraryFile" /></RemoveDuplicates>
+    <ItemGroup>
+      <_SnesLibraryProject Include="@(_SnesLibrarySource->'%(MSBuildSourceProjectFile)')" />
+      <!-- Other references, such as analyzers, stay as they are. Full paths, because items are compared as text here. -->
+      <_SnesReference Include="@(ProjectReference->'%(FullPath)')" />
+      <_SnesOtherReference Include="@(_SnesReference)" Exclude="@(_SnesLibraryProject)" />
+      <_SnesReference Remove="@(_SnesOtherReference)" />
+      <ProjectReference Remove="@(ProjectReference)" />
+      <ProjectReference Include="@(_SnesOtherReference)" />
+      <ProjectReference Include="@(_SnesReference)" ReferenceOutputAssembly="false" />
+      <Compile Include="@(_SnesLibraryFile)" Visible="false" SnesEngine="true" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="SnesCheckLibrary" BeforeTargets="CoreCompile" Condition="'$(SnesLibrary)' == 'true' And '@(_SnesAsset)' != ''">
+    <Warning Code="SNES103" Text="Pictures, music and sounds only work in the project of the game, not in a class library." />
+  </Target>
 
   <!--
     MSBuild assumes that files in NuGet's cache never change, and remembers their dates in its background processes. That is

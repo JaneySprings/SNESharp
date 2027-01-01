@@ -1,3 +1,7 @@
+using Snes;
+
+namespace Platformer;
+
 /// <summary>The world: tiles, and what they mean. The levels are drawn with characters in level1.txt and level2.txt.</summary>
 static class Level {
     /// <summary>Flags from 0x10 on belong to the game.</summary>

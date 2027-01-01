@@ -18,7 +18,8 @@ public sealed class SnesAnalyzer : DiagnosticAnalyzer {
         context.EnableConcurrentExecution();
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterCompilationStartAction(start => {
-            if (!SnesGenerator.IsGame(start.Options.AnalyzerConfigOptionsProvider.GlobalOptions)) return;
+            var options = start.Options.AnalyzerConfigOptionsProvider.GlobalOptions;
+            if (!SnesGenerator.IsGame(options) && !SnesGenerator.IsLibrary(options)) return;
             start.RegisterSemanticModelAction(Check);
         });
     }

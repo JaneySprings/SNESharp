@@ -20,13 +20,16 @@ namespace Snes.Roslyn;
 public sealed class SnesGenerator : IIncrementalGenerator {
     private sealed record Asset(string Kind, string Name, string File, string Options);
 
-    internal static bool IsGame(AnalyzerConfigOptions options) =>
-        options.TryGetValue("build_property.SnesGame", out var value) && value.Equals("true", StringComparison.OrdinalIgnoreCase);
+    internal static bool IsGame(AnalyzerConfigOptions options) => IsTrue(options, "SnesGame");
+    internal static bool IsLibrary(AnalyzerConfigOptions options) => IsTrue(options, "SnesLibrary");
+
+    private static bool IsTrue(AnalyzerConfigOptions options, string property) =>
+        options.TryGetValue("build_property." + property, out var value) && value.Equals("true", StringComparison.OrdinalIgnoreCase);
 
     /// <inheritdoc/>
     public void Initialize(IncrementalGeneratorInitializationContext context) {
         var isGame = context.AnalyzerConfigOptionsProvider.Select((p, _) => IsGame(p.GlobalOptions));
-        var debug = context.AnalyzerConfigOptionsProvider.Select((p, _) => p.GlobalOptions.TryGetValue("build_property.SnesDebug", out var value) && value.Equals("true", StringComparison.OrdinalIgnoreCase));
+        var debug = context.AnalyzerConfigOptionsProvider.Select((p, _) => IsTrue(p.GlobalOptions, "SnesDebug"));
         // Written by the target SnesListAssets. One line for each asset: kind|name|path|options|description
         var assets = context.AdditionalTextsProvider.Where(f => Path.GetFileName(f.Path) == "snes-assets.txt")
             .SelectMany((file, token) => file.GetText(token)?.Lines.Select(l => l.ToString().Split('|')).Where(p => p.Length >= 5) ?? [])

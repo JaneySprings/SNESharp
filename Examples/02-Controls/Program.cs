@@ -5,6 +5,10 @@
 // Released  true only in the frame it is let go         ending a charged shot
 // Horizontal, Vertical   the D-pad as -1, 0 or 1        moving
 
+using Snes;
+
+namespace Controls;
+
 static class Program {
     static SpriteSet hero;
     static short x = 120, y = 150;

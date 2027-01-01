@@ -3,6 +3,10 @@
 // Songs and effects are listed in Audio.csproj. They share 64 KB of sound memory: one song and all effects at a time.
 // For songs from .spc files see 12-SpcMusic.
 
+using Snes;
+
+namespace AudioDemo;
+
 static class Program {
     static byte volume = 127;
     static byte pan = 8; // 0 is left, 15 is right

@@ -459,7 +459,7 @@ internal sealed partial class Translator {
                 if (IsEntryPoint(p.Parameter.ContainingSymbol)) NotSupported(at, "Using the command line arguments");
                 else if (!localNames.ContainsKey(p.Parameter)) NotSupported(at, $"Using '{p.Parameter.Name}' from the surrounding method", "Use a static field.");
                 return p.Parameter.RefKind != RefKind.None ? $"(*{LocalName(p.Parameter)})" : LocalName(p.Parameter);
-            case IInstanceReferenceOperation: return "(*self)";
+            case IInstanceReferenceOperation: return inlineInstance ?? "(*self)";
             case IFieldReferenceOperation { Instance: null } f: return FieldName(f.Field, at);
             case IFieldReferenceOperation f: return Member(Instance(f.Instance), FieldCName(f.Field));
             case IPropertyReferenceOperation p: return Property(p, at);
@@ -551,6 +551,7 @@ internal sealed partial class Translator {
             if (p.Instance != null) return Member(Expression(p.Instance), FieldCName(p.Property));
             NotSupported(at, $"Static auto-property '{p.Property.Name}'", "Use a static field."); return "0";
         }
+        if (InlineProperty(p) is { } inlined) return inlined;
         var args = p.Arguments.Select(a => Expression(a.Value)).ToList();
         if (p.Instance != null) args.Insert(0, AddressOf(p.Instance));
         return $"{MethodName(p.Property.GetMethod!)}({string.Join(", ", args)})";

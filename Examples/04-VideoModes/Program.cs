@@ -7,6 +7,10 @@
 // Mode 7 has its own example. Modes 2 and 4 add per-column scrolling, modes 5 and 6 double the resolution.
 // Each mode is a scene here: a Start and an Update method. Game.SwitchTo fades from one to the other.
 
+using Snes;
+
+namespace VideoModes;
+
 static class Program {
     static ushort camera;
 

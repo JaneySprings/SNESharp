@@ -15,6 +15,8 @@ The package `Snes.Templates` has a template with a small game and the editor set
 `Program.cs`:
 
 ```csharp
+using Snes;
+
 short x = 120;
 Game.Run(Start, Update);
 
@@ -43,6 +45,8 @@ Pictures, music and sounds go into the project file and appear in C# as `Assets.
 
 `int` has 16 bits on this console, and there is no heap: use static fields, arrays of fixed size and structs. Code that
 cannot be compiled is marked as an error while you type.
+
+Class libraries work as well: add this package to the library and reference it from the game with `<ProjectReference>`.
 
 Needs the .NET 10 SDK and macOS on Apple silicon. Contains tools under the GPL and LGPL, see `ATTRIBUTION.md`.
 

@@ -1,3 +1,7 @@
+using Snes;
+
+namespace Platformer;
+
 /// <summary>Slimes walk, and turn around at walls and edges. After a hit they lie flat on the ground for a moment.</summary>
 static class Slimes {
     const short Speed = 8; // 1/16 pixels per frame
@@ -10,7 +14,7 @@ static class Slimes {
 
     public static void Update(ref Enemy slime) {
         if (slime.Defeated) {
-            if (slime.Timer.Tick()) Enemies.Remove(ref slime);
+            if (slime.Timer.Tick()) slime.Remove();
             return;
         }
         short speed = slime.Body.SpeedX; // Move sets it to 0 at a wall
