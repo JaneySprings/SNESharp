@@ -1,0 +1,57 @@
+{
+  "Version": "2.1.1",
+  "ConfigUpgrade": 5,
+  "Snes": {
+    "Port1": {
+      "Type": "SnesController",
+      "Mapping1": {
+        "A": 62,
+        "B": 44,
+        "X": 67,
+        "Y": 69,
+        "L": 60,
+        "R": 66,
+        "Select": 48,
+        "Start": 47,
+        "Up": 24,
+        "Down": 26,
+        "Left": 23,
+        "Right": 25
+      },
+      "Mapping2": {
+        "A": 4097,
+        "B": 4096,
+        "X": 4099,
+        "Y": 4098,
+        "L": 4100,
+        "R": 4101,
+        "Start": 4102,
+        "Select": 4103,
+        "Up": 4104,
+        "Down": 4105,
+        "Left": 4106,
+        "Right": 4107
+      }
+    },
+    "Port2": {
+      "Type": "SnesController",
+      "Mapping1": {
+        "A": 4353,
+        "B": 4352,
+        "X": 4355,
+        "Y": 4354,
+        "L": 4356,
+        "R": 4357,
+        "Start": 4358,
+        "Select": 4359,
+        "Up": 4360,
+        "Down": 4361,
+        "Left": 4362,
+        "Right": 4363
+      }
+    }
+  },
+  "Preferences": {
+    "AutomaticallyCheckForUpdates": false
+  }
+}

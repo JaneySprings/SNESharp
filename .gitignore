@@ -1,0 +1,7 @@
+bin/
+obj/
+.DS_Store
+# Built by: dotnet build Snes.slnx
+/artifacts/
+# Downloaded by setup.sh
+/tools/

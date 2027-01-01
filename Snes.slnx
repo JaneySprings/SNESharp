@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="Snes.Runtime/Snes.Runtime.csproj" />
+  <Project Path="Snes.Roslyn/Snes.Roslyn.csproj" />
+  <Project Path="Snes.Build/Snes.Build.csproj" />
+  <Project Path="Snes.Sdk/Snes.Sdk.csproj" />
+  <Project Path="Snes.Art/Snes.Art.csproj" />
+  <Project Path="Snes.Tests/Snes.Tests.csproj" />
+</Solution>

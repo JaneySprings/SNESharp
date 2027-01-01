@@ -1,0 +1,14 @@
+<Solution>
+  <Project Path="01-HelloWorld/HelloWorld.csproj" />
+  <Project Path="02-Controls/Controls.csproj" />
+  <Project Path="03-Backgrounds/Backgrounds.csproj" />
+  <Project Path="04-VideoModes/VideoModes.csproj" />
+  <Project Path="05-Sprites/Sprites.csproj" />
+  <Project Path="06-Audio/Audio.csproj" />
+  <Project Path="07-Mode7/Mode7Demo.csproj" />
+  <Project Path="08-Effects/EffectsDemo.csproj" />
+  <Project Path="09-SaveData/SaveData.csproj" />
+  <Project Path="10-Platformer/Platformer.csproj" />
+  <Project Path="11-Fonts/Fonts.csproj" />
+  <Project Path="12-SpcMusic/SpcMusic.csproj" />
+</Solution>

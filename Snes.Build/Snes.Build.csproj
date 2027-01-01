@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Common.Build.props" />
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>snesc</AssemblyName>
+    <RootNamespace>Snes.Build</RootNamespace>
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../Snes.Roslyn/AssetNames.cs" Link="AssetNames.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <SnesTitle>SAVE DATA</SnesTitle>
+    <!-- 8 KB of battery-backed memory on the cartridge -->
+    <SnesSramKilobytes>8</SnesSramKilobytes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Snes.Sdk" Version="1.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <SnesSprite Include="../assets/creatures.png" Size="16" />
+  </ItemGroup>
+</Project>

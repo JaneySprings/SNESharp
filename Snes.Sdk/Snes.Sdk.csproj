@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- No code of its own: packs everything that a game needs into one NuGet package, in artifacts/packages. -->
+  <Import Project="../Common.Build.props" />
+
+  <PropertyGroup>
+    <PackageId>Snes.Sdk</PackageId>
+    <Description>Write Super Nintendo games in C#: builds a console project into a .sfc ROM. Contains the hardware API, a small game engine, the C# to C translator and the 65816 toolchain.</Description>
+    <PackageTags>snes;super-nintendo;65816;gamedev;roslyn;homebrew</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageOutputPath>$(ArtifactsFolder)packages/</PackageOutputPath>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <!-- NU5100, NU5128: the package has more in it than a library -->
+    <NoWarn>$(NoWarn);NU5100;NU5128</NoWarn>
+    <Toolchain>$(MSBuildThisFileDirectory)../tools/pvsneslib/</Toolchain>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Snes.Runtime/Snes.Runtime.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="../Snes.Roslyn/Snes.Roslyn.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" PrivateAssets="all" />
+    <ProjectReference Include="../Snes.Build/Snes.Build.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md;../ATTRIBUTION.md" Pack="true" PackagePath="/" />
+    <None Include="licenses/*" Pack="true" PackagePath="licenses/" />
+    <None Include="build/*" Pack="true" PackagePath="build/" />
+    <!-- What the C# compiler sees -->
+    <None Include="$(ArtifactsFolder)bin/Snes.Runtime/Snes.dll;$(ArtifactsFolder)bin/Snes.Runtime/Snes.xml" Pack="true" PackagePath="lib/net10.0/" />
+    <None Include="$(ArtifactsFolder)bin/Snes.Roslyn/Snes.Roslyn.dll" Pack="true" PackagePath="analyzers/dotnet/cs/" />
+    <None Include="../Snes.Engine/*.cs" Pack="true" PackagePath="engine/" />
+    <!-- What turns the result into a ROM -->
+    <None Include="$(ArtifactsFolder)bin/Snes.Build/snesc.dll;$(ArtifactsFolder)bin/Snes.Build/snesc.runtimeconfig.json" Pack="true" PackagePath="tools/" />
+    <None Include="$(IntermediateOutputPath)build-id.txt" Pack="true" PackagePath="tools/" />
+    <None Include="native/*" Pack="true" PackagePath="native/" />
+    <None Include="$(Toolchain)devkitsnes/include/**" Exclude="**/.*" Pack="true" PackagePath="toolchain/include/" />
+    <None Include="$(Toolchain)pvsneslib/include/**" Exclude="**/.*" Pack="true" PackagePath="toolchain/include/" />
+    <None Include="$(Toolchain)pvsneslib/lib/LoROM_SlowROM/*.obj" Pack="true" PackagePath="toolchain/lib/" />
+    <!-- Programs, one folder for each platform -->
+    <ToolProgram Include="bin/816-tcc;bin/wla-65816;bin/wlalink;tools/816-opt;tools/constify;tools/smconv" />
+    <None Include="@(ToolProgram->'$(Toolchain)devkitsnes/%(Identity)')" Pack="true" PackagePath="toolchain/osx-arm64/" />
+  </ItemGroup>
+
+  <Target Name="CheckToolchain" BeforeTargets="PrepareForBuild;GenerateNuspec">
+    <Error Condition="!Exists('$(Toolchain)devkitsnes/bin/816-tcc')" Text="The SNES toolchain is missing. Run ./setup.sh first." />
+  </Target>
+
+  <!-- Different in each build of the package. Projects that use it compile again when it changes, see Snes.Sdk.targets. -->
+  <Target Name="WriteBuildId" BeforeTargets="GenerateNuspec">
+    <WriteLinesToFile File="$(IntermediateOutputPath)build-id.txt" Lines="$([System.Guid]::NewGuid())" Overwrite="true" />
+  </Target>
+
+  <!-- NuGet never looks again at a version that it has unpacked before. Forget it, so that the next restore takes this build. -->
+  <Target Name="ForgetUnpackedPackage" AfterTargets="Pack">
+    <RemoveDir Condition="'$(NuGetPackageRoot)' != ''" Directories="$(NuGetPackageRoot)snes.sdk/$(PackageVersion)" />
+  </Target>
+</Project>

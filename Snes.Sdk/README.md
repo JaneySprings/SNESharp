@@ -1,0 +1,45 @@
+# Snes.Sdk
+
+Write Super Nintendo games in C#. This package turns a console project into a `.sfc` ROM.
+
+```sh
+dotnet new console -o MyGame
+cd MyGame
+dotnet add package Snes.Sdk
+dotnet build     # bin/MyGame.sfc
+dotnet run       # plays it in Mesen or ares
+```
+
+`Program.cs`:
+
+```csharp
+short x = 120;
+Game.Run(Start, Update);
+
+void Start() {
+    Screen.Start(Layers.Bg3, Color.Rgb(4, 8, 14));
+}
+
+void Update() {
+    x += Pad.Horizontal();
+    Text.Draw(2, 2, $"X = {x,3}");
+}
+```
+
+Pictures, music and sounds go into the project file and appear in C# as `Assets.Name`:
+
+```xml
+<ItemGroup>
+  <SnesSprite Include="player.png" Size="16" />
+  <SnesBackground Include="sky.png" Colors="16" Palette="1" />
+  <SnesMusic Include="song.it" />
+  <SnesMusic Include="music/*.spc" />
+  <SnesFont Include="letters.png" />
+  <SnesSound Include="jump.wav" />
+</ItemGroup>
+```
+
+`int` has 16 bits on this console, and there is no heap: use static fields, arrays of fixed size and structs. Code that
+cannot be compiled is marked as an error while you type.
+
+Needs the .NET 10 SDK and macOS on Apple silicon. Contains tools under the GPL and LGPL, see `ATTRIBUTION.md`.

@@ -1,0 +1,28 @@
+<Project>
+  <!-- Defaults that a project file can change -->
+  <PropertyGroup>
+    <SnesSdk>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..'))</SnesSdk>
+    <LangVersion>latest</LangVersion>
+    <!-- .NET performance advice does not apply to this processor. -->
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+
+    <!-- Cartridge -->
+    <SnesTitle></SnesTitle>
+    <SnesSramKilobytes>0</SnesSramKilobytes>
+    <SnesRegion>NTSC</SnesRegion>
+    <!-- The .app or program that "dotnet run" starts. Empty: look for Mesen or ares. -->
+    <SnesEmulator></SnesEmulator>
+  </PropertyGroup>
+
+  <!-- Defaults of the asset items -->
+  <ItemDefinitionGroup>
+    <SnesBackground><Name></Name><Colors>16</Colors><Palette>1</Palette><Priority>false</Priority></SnesBackground>
+    <SnesSprite><Name></Name><Size>16</Size></SnesSprite>
+    <SnesMode7><Name></Name></SnesMode7>
+    <SnesMusic><Name></Name></SnesMusic>
+    <SnesSound><Name></Name></SnesSound>
+    <SnesFont><Name></Name></SnesFont>
+    <SnesBinary><Name></Name></SnesBinary>
+  </ItemDefinitionGroup>
+</Project>

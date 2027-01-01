@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Draws the pictures and composes the music of the examples: dotnet run -->
+  <Import Project="../Common.Build.props" />
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../Snes.Build/ItFile.cs" Link="ItFile.cs" />
+    <Compile Include="../Snes.Build/Spc700.cs" Link="Spc700.cs" />
+  </ItemGroup>
+</Project>

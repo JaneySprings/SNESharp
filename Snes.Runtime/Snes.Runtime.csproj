@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Common.Build.props" />
+
+  <PropertyGroup>
+    <AssemblyName>Snes</AssemblyName>
+    <RootNamespace>Snes</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS0649/CS0169: fields are backed by console memory. CS0626: externs are resolved by the C# -> C translator. -->
+    <NoWarn>$(NoWarn);CS0649;CS0169;CS0626;CS1591</NoWarn>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,78 @@
+<Project>
+  <PropertyGroup>
+    <!-- Only programs become ROMs -->
+    <SnesGame Condition="'$(SnesGame)' == '' And '$(OutputType)' == 'Exe'">true</SnesGame>
+    <SnesRom Condition="'$(SnesRom)' == ''">$(MSBuildProjectDirectory)/bin/$(AssemblyName).sfc</SnesRom>
+    <SnesTitle Condition="'$(SnesTitle)' == ''">$(AssemblyName)</SnesTitle>
+    <UseAppHost>false</UseAppHost>
+    <!-- System.Linq, System.IO and so on do not exist on the console; "System" and "Snes" are added below. -->
+    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- CS0649: fields start at zero on the console. CS0626: [Native] methods have no body. -->
+    <NoWarn>$(NoWarn);CS0649;CS0626</NoWarn>
+    <_SnesDotnet>$(DOTNET_HOST_PATH)</_SnesDotnet>
+    <_SnesDotnet Condition="'$(_SnesDotnet)' == ''">dotnet</_SnesDotnet>
+  </PropertyGroup>
+
+  <!-- "dotnet run" starts the emulator -->
+  <PropertyGroup Condition="'$(SnesGame)' == 'true'">
+    <RunCommand>$(_SnesDotnet)</RunCommand>
+    <RunArguments>"$(SnesSdk)tools/snesc.dll" run "$(SnesRom)" --emulator "$(SnesEmulator)"</RunArguments>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(SnesGame)' == 'true'">
+    <Using Include="System" />
+    <Using Include="Snes" />
+    <Using Include="Snes.Random" Alias="Random" />
+    <!-- The engine is compiled into each game. Methods that are not used do not take space in the ROM. -->
+    <Compile Include="$(SnesSdk)engine/*.cs" LinkBase="Engine" Visible="false" />
+    <CompilerVisibleProperty Include="SnesGame" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="SnesKind" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="SnesName" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="SnesInfo" />
+  </ItemGroup>
+
+  <!-- Asset items become additional files, where the source generator sees them (also in the editor). -->
+  <ItemGroup>
+    <AdditionalFiles Include="@(SnesBackground)" SnesKind="Background" SnesName="%(Name)" SnesInfo="%(Colors) colours, palette %(Palette)" SnesOptions="Colors=%(Colors),Palette=%(Palette),Priority=%(Priority)" />
+    <AdditionalFiles Include="@(SnesSprite)" SnesKind="Sprite" SnesName="%(Name)" SnesInfo="%(Size)x%(Size) frames" SnesOptions="Size=%(Size)" />
+    <AdditionalFiles Include="@(SnesMode7)" SnesKind="Mode7" SnesName="%(Name)" />
+    <AdditionalFiles Include="@(SnesMusic)" SnesKind="Music" SnesName="%(Name)" />
+    <AdditionalFiles Include="@(SnesSound)" SnesKind="Sound" SnesName="%(Name)" />
+    <AdditionalFiles Include="@(SnesFont)" SnesKind="Font" SnesName="%(Name)" />
+    <AdditionalFiles Include="@(SnesBinary)" SnesKind="Binary" SnesName="%(Name)" />
+  </ItemGroup>
+
+  <!--
+    MSBuild assumes that files in NuGet's cache never change, and remembers their dates in its background processes. That is
+    not true while the SDK is being developed: the same version is built again. So a copy of its build id takes part in the
+    decision what to compile.
+  -->
+  <Target Name="SnesCheckSdk" BeforeTargets="CoreCompile" Condition="'$(SnesGame)' == 'true'">
+    <ReadLinesFromFile File="$(SnesSdk)tools/build-id.txt"><Output TaskParameter="Lines" PropertyName="_SnesBuildId" /></ReadLinesFromFile>
+    <WriteLinesToFile File="$(IntermediateOutputPath)snes-sdk.txt" Lines="$(_SnesBuildId)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup><CustomAdditionalCompileInputs Include="$(IntermediateOutputPath)snes-sdk.txt" /></ItemGroup>
+  </Target>
+
+  <!-- C# assembly (with the C program inside) + assets -> ROM -->
+  <Target Name="SnesListAssets" AfterTargets="CoreCompile" Condition="'$(SnesGame)' == 'true'">
+    <ItemGroup>
+      <_SnesAsset Include="@(AdditionalFiles)" Condition="'%(AdditionalFiles.SnesKind)' != ''" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)snes-assets.txt" Lines="@(_SnesAsset->'%(SnesKind)|%(SnesName)|%(FullPath)|%(SnesOptions)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <Target Name="SnesBuildRom" AfterTargets="Build" Condition="'$(SnesGame)' == 'true'" DependsOnTargets="SnesListAssets"
+          Inputs="@(IntermediateAssembly);@(AdditionalFiles);@(SnesNative);$(MSBuildAllProjects);$(IntermediateOutputPath)snes-assets.txt;$(IntermediateOutputPath)snes-sdk.txt;$(SnesSdk)tools/snesc.dll;$(SnesSdk)native/snes_rt.c;$(SnesSdk)native/snes_rt.h;$(SnesSdk)native/snes_spc.asm;$(SnesSdk)native/snes_sprite.asm"
+          Outputs="$(SnesRom)">
+    <Exec Command="&quot;$(_SnesDotnet)&quot; &quot;$(SnesSdk)tools/snesc.dll&quot; rom --assembly &quot;@(IntermediateAssembly->'%(FullPath)')&quot; --assets &quot;$(MSBuildProjectDirectory)/$(IntermediateOutputPath)snes-assets.txt&quot; --work &quot;$(MSBuildProjectDirectory)/$(IntermediateOutputPath)snes&quot; --out &quot;$(SnesRom)&quot; --title &quot;$(SnesTitle)&quot; --sram $(SnesSramKilobytes) --region $(SnesRegion) --native &quot;@(SnesNative->'%(FullPath)', ';')&quot;" IgnoreExitCode="true">
+      <Output TaskParameter="ExitCode" PropertyName="_SnesExitCode" />
+    </Exec>
+    <!-- snesc reports its own errors; this is for the case that it could not run at all -->
+    <Error Condition="'$(_SnesExitCode)' != '0'" Code="SNES102" Text="The ROM was not built." />
+  </Target>
+
+  <Target Name="SnesCleanRom" AfterTargets="Clean">
+    <Delete Files="$(SnesRom);$([System.IO.Path]::ChangeExtension('$(SnesRom)', '.sym'))" />
+    <RemoveDir Directories="$(MSBuildProjectDirectory)/$(IntermediateOutputPath)snes" />
+  </Target>
+</Project>

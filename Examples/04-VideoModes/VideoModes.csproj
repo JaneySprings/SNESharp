@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <SnesTitle>VIDEO MODES</SnesTitle>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Snes.Sdk" Version="1.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <SnesBackground Include="../assets/layer-street.png" Colors="4" Palette="0" />
+    <SnesBackground Include="../assets/layer-city.png" Colors="4" Palette="0" />
+    <SnesBackground Include="../assets/layer-stars.png" Colors="4" Palette="0" />
+    <SnesBackground Include="../assets/mountains.png" Palette="1" />
+    <SnesBackground Include="../assets/forest.png" Palette="2" />
+    <SnesBackground Include="../assets/sunset.png" Colors="256" />
+  </ItemGroup>
+</Project>

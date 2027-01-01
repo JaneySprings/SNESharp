@@ -1,0 +1,177 @@
+# SNES games in C#
+
+Write Super Nintendo games in C#, with IntelliSense, and get a real `.sfc` ROM.
+
+```
+C# ──Roslyn──▶ C ──816-tcc──▶ 65816 assembler ──wla-dx──▶ game.sfc ──▶ Mesen
+```
+
+## Start
+
+```sh
+./setup.sh                                    # once: downloads the tools, packs Snes.Sdk into artifacts/packages
+dotnet run --project Examples/10-Platformer   # builds the ROM and plays it
+```
+
+You need macOS on Apple silicon and the .NET 10 SDK.
+
+**VS Code / VSCodium** with [DotRush](https://github.com/JaneySprings/DotRush): `Cmd+Shift+B` runs the game of the open file, `F5` runs DotRush's active project. Hovering over anything from `Snes` shows its documentation, and things the console cannot do are underlined as `SNES…` errors while you type.
+
+**Keys in the emulator:** arrows, `A` = B, `S` = A, `Z` = Y, `X` = X, `Q`/`W` = L/R, `D` = Start, `E` = Select. Game controllers work too.
+
+## Examples
+
+| | Shows |
+|---|---|
+| `01-HelloWorld` | Video mode, text, the bare main loop |
+| `02-Controls` | Held, pressed and released buttons, two players |
+| `03-Backgrounds` | Two scrolling layers, parallax, sprites between layers |
+| `04-VideoModes` | Modes 0, 1 and 3: layers against colours |
+| `05-Sprites` | Sheets, palettes, two sizes, animation, mirroring, 54 sprites at once |
+| `06-Audio` | Music, sound effects, volume, panning |
+| `07-Mode7` | Rotation and zoom; a landscape in perspective |
+| `08-Effects` | HDMA gradient and wave, window, colour math, mosaic, brightness |
+| `09-SaveData` | Battery-backed saves, scenes |
+| `10-Platformer` | A complete small game |
+| `11-Fonts` | Your own font from a picture, text in several colours, large moving letters |
+| `12-SpcMusic` | A player for `.spc` files; add your own to its `music` folder |
+
+## A new game
+
+```sh
+dotnet new console -o MyGame
+cd MyGame
+dotnet add package Snes.Sdk
+dotnet run
+```
+
+That is all: the package brings the compiler, the assembler, the engine and the editor support. Inside this folder `nuget.config` points to the local package. Elsewhere, name the source once:
+
+```sh
+dotnet nuget add source /path/to/SNES-devkit/artifacts/packages --name snes
+```
+
+The unchanged template already works, because `Console.WriteLine` writes to the screen. Top-level statements are fine for a real game too; local functions can share their variables. The [package readme](Snes.Sdk/README.md) has a small example.
+
+Add assets in the project file:
+
+```xml
+<SnesBackground Include="assets/sky.png" Colors="16" Palette="1" />
+<SnesSprite Include="assets/player.png" Size="16" />
+<SnesMusic Include="assets/song.it" />
+<SnesMusic Include="music/*.spc" />
+<SnesFont Include="assets/letters.png" />
+```
+
+They appear as `Assets.Sky`, `Assets.Player`, `Assets.Song` and so on.
+
+| Item | File | Options |
+|---|---|---|
+| `SnesBackground` | PNG up to 512x512. 15 colours per 8x8 tile, several palettes if needed | `Colors` 4, 16, 256; `Palette` 0-7; `Priority` |
+| `SnesSprite` | PNG with a grid of frames, 15 colours. Also used for level tiles | `Size` 8, 16, 32, 64 |
+| `SnesMode7` | PNG up to 1024x1024, 256 different 8x8 tiles | |
+| `SnesMusic` | Impulse Tracker `.it`, up to 8 channels, with instruments; about 58 KB with all effects | |
+| `SnesMusic` | `.spc` file, see below | |
+| `SnesFont` | PNG with 128x48 pixels: 16x6 characters of 8x8 in ASCII order from the space on, 3 colours | |
+| `SnesSound` | `.wav`, up to 15 short effects | |
+| `SnesBinary` | Any file, up to 32 KB | |
+
+Properties: `SnesTitle`, `SnesSramKilobytes`, `SnesRegion` (`NTSC`, `PAL`, `JAPAN`), `SnesRom` (default `bin/<name>.sfc`), `SnesEmulator`.
+
+### Music from .spc files
+
+An `.spc` file is a copy of the sound processor's memory while a song plays: player program, instruments and notes. Most collections of SNES music use this format. `Audio.PlayMusic(Assets.MySong)` plays it like a module, with these differences:
+
+- It replaces the sound driver, so `Audio.Play`, `SetVolume` and `Pause` do nothing until an `.it` module plays again. Use modules for songs that play together with sound effects.
+- Loading takes about a second. Do it while a scene starts.
+- A song needs about 40 KB. Songs from the same game share their player and instruments.
+- The song needs 265 free bytes of sound memory. Warning `SNES104` means that its player has an unknown main loop: the song plays, but the game cannot change to another one afterwards.
+
+To hear a whole folder: `dotnet run --project Examples/12-SpcMusic -p:MusicFolder=/path/to/spc`
+
+Related files that are something else: `.brr` is a single instrument and `.txt` (MML) the source of a song, both for AddMusicK, which makes the `.spc`. `.pcm` is CD-quality audio for the MSU-1, an add-on chip of some flash cartridges and emulators; the SDK does not use it.
+
+### Helpers for routine work
+
+| | |
+|---|---|
+| `Screen.Start(layers, backdrop)` | Mode 1 with text and sprites, ready for pictures |
+| `SpriteSet` | `hero.Load(Assets.Hero)` finds free memory and a palette, `hero.Draw(x, y, frame, flipX)` needs no tile numbers |
+| `Game.Cycle(4, 8)`, `Game.Every(60)`, `Game.Restart()` | Simple animations, regular events, the same scene again |
+| `Pad.Horizontal()`, `Pad.VerticalPressed()` | The D-pad as -1, 0 or 1 |
+| `speed.MoveTowards(0, 2)`, `volume.Change(-1, 0, 127)`, `menu.Rotate(1, count)` | Extension methods for variables with limits |
+| `Countdown` | A timer: `Start(180)`, then `if (timer.Tick())` |
+| `SaveFile.Read(out save)`, `SaveFile.Write(save)` | Saves with a checksum; recognizes an empty cartridge |
+| `Body.Place`, `Fall`, `PixelX` | Physics without shifting numbers |
+| `Text.Center`, `ClearRow`, `SetColors`, `UseStyle` | Text layout and colours |
+| `Effects.Landscape(horizon)` | Mode 7 in perspective |
+
+## What C# means here
+
+There is no .NET on the console: no garbage collector, no heap, 128 KB of RAM, and a 16-bit processor.
+
+- **`int` and `uint` have 16 bits**, `long` and `ulong` have 32. This is the one place where the same code can behave differently than in .NET: `300 * 300` overflows. Constants that do not fit are errors.
+- Use static classes, static fields, structs, enums, constants, `ref`/`in`/`out`, `switch` expressions, lambdas without captured variables, and `$"…"` in `Text.Draw`.
+- Not available: classes with instances, `List`, LINQ, strings as data, `float`, exceptions, `async`, generics of your own. Use the `Fixed` class instead of fractions.
+- Arrays are static fields with a fixed size. `static readonly` arrays with values are stored in the ROM; all others are in RAM.
+- Pass structs with `ref` or `in`, and work on array elements with `ref var enemy = ref enemies[i];`. It is faster, too.
+- Multiplication is slow and division is very slow. Prefer shifts and tables. `byte` is not faster than `ushort`.
+- Video memory can only be written while the screen is off or during the vertical blank. `Game.Run` and its scenes take care of it.
+
+The translated C is in `obj/Debug/net10.0/snes/game.c`. The emulator's debugger (Debug menu) shows your method and field names.
+
+### Video memory of the engine
+
+| Word address | |
+|---|---|
+| `0x0000` | Sprites, 16 KB |
+| `0x2000` | BG1 tiles, 16 KB |
+| `0x4000` | BG2 tiles, 16 KB |
+| `0x6000` / `0x6800` | Font / text map (BG3) |
+| `0x7000` / `0x7800` | BG1 map / BG2 map |
+
+Palette 0 belongs to the text, so pictures start at palette 1. `Backgrounds.LoadAt` and `Sprites.Setup` accept other addresses.
+
+### Calling C or assembler
+
+Add `<SnesNative Include="fast.c" />` (or `.asm`) to the project and declare the function:
+
+```csharp
+[Native("my_function")] static extern ushort MyFunction(ushort value);
+[Native("(REG_HVBJOY & 1)")] static extern bool PadsBusy();   // or an expression, with {0}, {1} for arguments
+```
+
+All of [PVSnesLib](https://github.com/alekmaul/pvsneslib) can be reached this way.
+
+## Folders
+
+| | |
+|---|---|
+| `Snes.Runtime` | `Snes.dll`: the hardware API that the editor sees |
+| `Snes.Engine` | The engine, in the same C# as the games: scenes, sprites, levels, physics, effects, audio |
+| `Snes.Roslyn` | Source generator (C# to C, `Assets` class) and analyzer |
+| `Snes.Build` | `snesc`: converts assets, builds ROMs, starts the emulator |
+| `Snes.Sdk` | Packs all of this and the toolchain into the NuGet package |
+| `Snes.Tests` | Tests the finished package: the same code on .NET and on the emulated console, all examples, new console projects |
+| `Snes.Art` | Draws the pictures and composes the music of the examples |
+| `Examples` | Use the package like any other project |
+| `artifacts` | Built: `packages` is the local NuGet source, `bin` has the assemblies |
+| `tools` | Downloaded by `setup.sh`: PVSnesLib and the emulator |
+
+After a change in a `Snes.*` project, `dotnet build Snes.slnx -c Release` writes the package again and removes the old one from NuGet's cache. Reload the editor window to use a new analyzer. `dotnet test Snes.Tests -c Release` runs the tests.
+
+## Emulator
+
+`dotnet run` uses `SnesEmulator` from the project, then the `SNES_EMULATOR` variable, then `tools/mesen` in a folder above the game, then Mesen or ares in `/Applications`. The emulator is not in the package: it is large and needs a place for its settings and saves.
+
+For tests, a game can run without a window:
+
+```sh
+dotnet run -- --shot picture.png --frames 300 --input "100-160:right+b" --read Program_score:2
+```
+
+## Licences
+
+See [ATTRIBUTION.md](ATTRIBUTION.md). The package contains programs under the GPL and LGPL; read it before you publish the package. The MIT-licensed PVSnesLib library becomes part of every ROM.
+
+Pictures, music and sounds in `Examples/assets` were made for this project by `Snes.Art`.

@@ -1,0 +1,13 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            // There is no C# process to debug: the game runs inside the emulator.
+            "name": "Run the active project in the emulator",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "dotnet run --project \"${command:dotrush.activeProjectPath}\"",
+            "cwd": "${workspaceFolder}"
+        }
+    ]
+}

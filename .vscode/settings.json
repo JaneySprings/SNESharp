@@ -1,0 +1,10 @@
+{
+    "dotrush.roslyn.projectOrSolutionFiles": [
+        "Snes.slnx",
+        "Examples/Examples.slnx"
+    ],
+    "files.exclude": { "**/obj": true },
+    "search.exclude": { "tools": true, "artifacts": true, "**/obj": true, "**/bin": true },
+    "files.watcherExclude": { "tools/**": true, "artifacts/**": true },
+    "[shellscript]": { "files.eol": "\n" }
+}

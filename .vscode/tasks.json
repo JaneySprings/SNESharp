@@ -1,0 +1,56 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Run the open game",
+            "detail": "The project in the folder of the open file",
+            "type": "shell",
+            "command": "dotnet run",
+            "options": { "cwd": "${fileDirname}" },
+            "problemMatcher": "$msCompile",
+            "group": { "kind": "build", "isDefault": true },
+            "presentation": { "reveal": "silent", "panel": "dedicated", "clear": true }
+        },
+        {
+            "label": "Run an example...",
+            "type": "shell",
+            "command": "dotnet run --project Examples/${input:example}",
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": "$msCompile",
+            "presentation": { "reveal": "silent", "panel": "dedicated", "clear": true }
+        },
+        {
+            "label": "Build all examples",
+            "type": "shell",
+            "command": "dotnet build Examples/Examples.slnx --nologo",
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": "$msCompile",
+            "group": "build"
+        },
+        {
+            "label": "Pack the SDK",
+            "detail": "Writes artifacts/packages. Reload the window afterwards, so that the editor uses the new analyzer.",
+            "type": "shell",
+            "command": "dotnet build Snes.slnx -c Release --nologo && dotnet restore Examples/Examples.slnx",
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": "$msCompile",
+            "group": "build"
+        },
+        {
+            "label": "Test the SDK",
+            "type": "shell",
+            "command": "dotnet test Snes.Tests -c Release --nologo",
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": "$msCompile",
+            "group": "test"
+        }
+    ],
+    "inputs": [
+        {
+            "id": "example",
+            "type": "pickString",
+            "description": "Example",
+            "options": ["01-HelloWorld", "02-Controls", "03-Backgrounds", "04-VideoModes", "05-Sprites", "06-Audio", "07-Mode7", "08-Effects", "09-SaveData", "10-Platformer", "11-Fonts", "12-SpcMusic"]
+        }
+    ]
+}
