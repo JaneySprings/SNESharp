@@ -7,7 +7,7 @@ static class Bats {
     const short Speed = 14;        // 1/16 pixels per frame
     const ushort TurnAfter = 110;  // frames
 
-    public static SpriteSet Sheet;
+    public static SpriteTiles Tiles;
 
     public static void Start(ref Enemy bat) {
         bat.Body.SpeedX = -Speed;
@@ -18,19 +18,19 @@ static class Bats {
 
     public static void Update(ref Enemy bat) {
         if (bat.Defeated) {
-            bat.Body.Fall();
-            bat.Body.Y += bat.Body.SpeedY;
+            bat.Body.SpeedY.MoveTowards(Player.MaxFall, Player.Gravity);
+            bat.Body.Y += bat.Body.StepY();
             return; // Enemy.Update removes it below the screen
         }
-        bat.Body.X += bat.Body.SpeedX;
+        bat.Body.X += bat.Body.StepX();
         // An angle is a byte, and 256 steps are a full turn: one wave takes 64 frames.
-        bat.Body.Y = Fixed.FromPixels(bat.Home + Fixed.CircleY(14, (byte)(Game.Frame << 2)));
+        bat.Body.Y = (short)(bat.Home + Fixed.CircleY(14, (byte)(Game.Frame << 2)));
         if (bat.Timer.Tick()) {
             bat.Body.SpeedX = (short)-bat.Body.SpeedX;
             bat.Timer.Start(TurnAfter);
         }
     }
 
-    public static void Draw(ref Enemy bat, int x) =>
-        Sheet.Draw(x, bat.Body.PixelY, bat.Defeated ? 2 : Game.Cycle(2, 6), bat.Body.SpeedX > 0);
+    public static void Draw(ref Enemy bat, int x, int y) =>
+        Tiles.Draw(x, y, bat.Defeated ? 2 : Game.Cycle(2, 6), bat.Body.SpeedX > 0);
 }

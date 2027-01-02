@@ -31,7 +31,7 @@ static class Title {
 }
 
 static class Play {
-    static SpriteSet items;
+    static SpriteTiles items;
     static Body coin;
     static ushort score;
 
@@ -47,7 +47,7 @@ static class Play {
 
     public static void Update() {
         Player.Update();
-        if (Physics.Overlap(Player.Body, coin)) {
+        if (Player.Body.Overlaps(coin)) {
             score++;
             Audio.Play(Assets.Coin);
             PlaceCoin();
@@ -56,7 +56,7 @@ static class Play {
 
         // Sprites have to be drawn in every frame. Text stays until it is changed.
         Player.Draw();
-        items.Draw(coin.PixelX, coin.PixelY, 4 + Game.Cycle(4, 8)); // frames 4 to 7 are the spinning coin
+        items.Draw(coin.X, coin.Y, 4 + Game.Cycle(4, 8)); // frames 4 to 7 are the spinning coin
 
         if (Pad.Pressed(Key.Start)) Game.SwitchTo(Title.Start, Title.Update);
         Audio.Update();

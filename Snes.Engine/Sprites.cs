@@ -43,23 +43,23 @@ public static class Sprites {
         Oam.Setup(tilesAt, sizes);
     }
 
-    /// <summary>Uploads a sprite sheet and its palette. The screen must be off.</summary>
-    /// <param name="sheet">A <c>SnesSprite</c> asset.</param>
+    /// <summary>Uploads tiles and their palette. The screen must be off.</summary>
+    /// <param name="sheet">A <c>SnesTiles</c> asset with 16 colours.</param>
     /// <param name="palette">Sprite palette to fill, 0-7. Colour math only affects 4-7.</param>
     /// <param name="firstTile">Tile number to load at (0-511), to hold several sheets. Use multiples of 32.</param>
-    public static void Load(in SpriteSheet sheet, byte palette = 0, ushort firstTile = 0) {
+    public static void Load([TileFormat(colors: 16)] in TileSheet sheet, byte palette = 0, ushort firstTile = 0) {
         Vram.Copy(sheet.Tiles, (ushort)(tiles + (firstTile << 4)), sheet.TilesSize);
         Vram.CopyPalette(sheet.Palette, (ushort)(128 + (palette << 4)), sheet.PaletteSize);
     }
 
     /// <summary>
-    /// Uploads a sheet to the next free tiles and the next free palette. <see cref="SpriteSet.Load"/> calls this.
+    /// Uploads a sheet to the next free tiles and the next free palette. <see cref="SpriteTiles.Load"/> calls this.
     /// </summary>
-    internal static void Place(in SpriteSheet sheet, ref SpriteSet set) {
-        set.FirstTile = freeTile;
-        set.Palette = freePalette;
-        set.FrameSize = sheet.FrameSize;
-        set.Size = sheet.FrameSize == largeSize ? SpriteFlags.Large : SpriteFlags.None;
+    internal static void Place(in TileSheet sheet, ref SpriteTiles loaded) {
+        loaded.FirstTile = freeTile;
+        loaded.Palette = freePalette;
+        loaded.FrameSize = sheet.Size;
+        loaded.Flags = sheet.Size == largeSize ? SpriteFlags.Large : SpriteFlags.None;
         Load(sheet, freePalette, freeTile);
         // 32 bytes for a tile; sheets begin at multiples of 32 tiles
         freeTile += (ushort)(((sheet.TilesSize >> 5) + 31) & ~31);
@@ -97,15 +97,16 @@ public static class Sprites {
 }
 
 /// <summary>
-/// A loaded sprite sheet. It remembers its place in video memory, its palette and its size, so that drawing only needs a
-/// position and a frame number.
+/// Tiles that are loaded for sprites. A sprite has no picture of its own: it shows one of these tiles, its frame, and can
+/// show another one in each frame. This struct remembers their place in video memory, their palette and their size, so
+/// that drawing only needs a position and a frame number.
 /// </summary>
 /// <example><code>
-/// static SpriteSet hero;
+/// static SpriteTiles hero;
 /// // while the scene starts:  hero.Load(Assets.Hero);
 /// // every frame:             hero.Draw(x, y, frame);
 /// </code></example>
-public struct SpriteSet {
+public struct SpriteTiles {
     /// <summary>First tile of the sheet.</summary>
     public ushort FirstTile;
     /// <summary>Sprite palette, 0-7.</summary>
@@ -113,30 +114,31 @@ public struct SpriteSet {
     /// <summary>Width and height of a frame in pixels.</summary>
     public byte FrameSize;
     /// <summary><see cref="SpriteFlags.Large"/> if the frames have the larger sprite size.</summary>
-    public SpriteFlags Size;
+    public SpriteFlags Flags;
 
     /// <summary>
     /// Uploads a sheet behind those that are already loaded. The screen must be off. Call <see cref="Screen.Start"/> or
     /// <see cref="Sprites.Setup"/> before the first one; they free the memory of the previous scene.
     /// </summary>
-    public void Load(in SpriteSheet sheet) => Sprites.Place(sheet, ref this);
+    public void Load([TileFormat(colors: 16)] in TileSheet sheet) => Sprites.Place(sheet, ref this);
 
     /// <summary>The tile number of a frame, for <see cref="Sprites.Draw"/>.</summary>
-    public ushort Tile(int frame) => (ushort)(FirstTile + FrameSize switch {
-        16 => Sprites.Frame16(frame),
-        32 => Sprites.Frame32(frame),
-        8 => frame,
-        _ => ((frame & ~1) << 6) | ((frame & 1) << 3),
-    });
+    public ushort Tile(int frame) {
+        // Written out, because this runs for every sprite in every frame.
+        if (FrameSize == 16) return (ushort)(FirstTile + (((frame & 0xF8) << 2) | ((frame & 7) << 1)));
+        if (FrameSize == 32) return (ushort)(FirstTile + Sprites.Frame32(frame));
+        if (FrameSize == 8) return (ushort)(FirstTile + frame);
+        return (ushort)(FirstTile + (((frame & ~1) << 6) | ((frame & 1) << 3)));
+    }
 
     /// <summary>Draws a frame. Call it every frame, see <see cref="Sprites"/>.</summary>
     /// <param name="x">Left edge in pixels; may be partly or fully off screen.</param>
     /// <param name="y">Top edge in pixels.</param>
-    /// <param name="frame">Number of the frame in the sheet.</param>
+    /// <param name="frame">Number of the tile in the picture: 0 is at the top left, counted line by line.</param>
     /// <param name="flipX">Mirrors horizontally, for example to look to the left.</param>
     /// <param name="priority">3 is in front of all layers, 2 in front of BG1 and BG2, 0 behind them.</param>
     public void Draw(int x, int y, int frame = 0, bool flipX = false, byte priority = 2) =>
-        Sprites.Draw(x, y, Tile(frame), Palette, flipX ? Size | SpriteFlags.FlipX : Size, priority);
+        Sprites.Draw(x, y, Tile(frame), Palette, flipX ? Flags | SpriteFlags.FlipX : Flags, priority);
 }
 
 /// <summary>Plays a range of frames in a loop.</summary>

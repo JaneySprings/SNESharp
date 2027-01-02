@@ -7,33 +7,42 @@ static class Player {
     // Speeds are in 1/16 pixels per frame: 28 is 1.75 pixels. Negative is left or up.
     const short Acceleration = 2, MaxSpeed = 28, RunSpeed = 42;
     const short JumpSpeed = -80, ShortJumpSpeed = -24, BounceSpeed = -52, DeathJumpSpeed = -64;
+    public const short Gravity = 4, MaxFall = 96;
 
-    public static SpriteSet Sheet;
+    public static SpriteTiles Tiles;
     public static Body Body;
-    public static bool Dead;
-    static bool left;
+    public static bool Dead, LooksLeft;
     static byte coyote; // jumping still works for a few frames after leaving an edge
 
     public static void Place(short x, short y) {
         // The body is narrower than the picture (16 pixels), so that the hero fits into gaps.
         Body.Place(x + 2, y, width: 12, height: 16);
         Dead = false;
-        left = false;
+        LooksLeft = false;
     }
 
     public static void Update() {
+        Body.SpeedY.MoveTowards(MaxFall, Gravity);
         if (Dead) {
-            // Falls through everything, without looking at the tiles.
-            Body.Fall();
-            Body.Y += Body.SpeedY;
+            Body.Move(); // falls through everything, without looking at the tiles
             return;
         }
+        if (Pad.Pressed(Key.Up) && Body.OnGround) Doors.Enter();
         Walk();
         Jump();
-        Body.Fall();
-        Physics.Move(ref Body); // stops at walls and floors
+
+        Level.Map.Move(ref Body);
+        // The engine only tells what the body touches. What follows from that is decided here.
+        if (Body.HitWall) Body.SpeedX = 0;
+        if (Body.HitCeiling) {
+            Body.SpeedY = 0;
+            Bump();
+        }
+        if (Body.OnGround) Body.SpeedY = 0;
+        Body.X.Limit(0, Level.Map.Width - Body.Width);
+
         TouchTiles();
-        if (Body.PixelY > Video.Height) Die();
+        if (Body.Bottom >= Camera.Bottom) Die();
     }
 
     static void Walk() {
@@ -43,7 +52,7 @@ static class Player {
         if (direction == 0) Body.SpeedX.MoveTowards(0, Acceleration);
         else {
             Body.SpeedX.MoveTowards((short)(direction < 0 ? -limit : limit), Acceleration);
-            left = direction < 0;
+            LooksLeft = direction < 0;
         }
     }
 
@@ -59,18 +68,33 @@ static class Player {
         if (!Pad.Held(Key.B) && Body.SpeedY < ShortJumpSpeed) Body.SpeedY = ShortJumpSpeed;
     }
 
+    // The head hits a block. The middle decides, so that only one block reacts.
+    static void Bump() {
+        short x = Body.CenterX, y = (short)(Body.Y - 1);
+        if (Level.Map.TileAt(x, y) != (byte)Tile.Question) return;
+        Level.Map.SetTile(x, y, (byte)Tile.UsedBlock);
+        Hud.AddCoin();
+    }
+
     static void TouchTiles() {
-        // The middle of the body decides.
-        short x = (short)(Body.PixelX + 6);
-        short y = (short)(Body.PixelY + 8);
-        TileFlags tile = Tilemap.FlagsAt(x, y);
-        if ((tile & TileFlags.Item) != 0) {
-            Tilemap.SetTileAt(x, y, 0); // the coin becomes air
-            Hud.AddCoin();
+        short x = Body.CenterX, y = Body.CenterY;
+        bool reads = false;
+        switch ((Tile)Level.Map.TileAt(x, y)) {
+            case Tile.Coin:
+                Level.Map.SetTile(x, y, (byte)Tile.Air);
+                Hud.AddCoin();
+                break;
+            case Tile.Pole:
+            case Tile.Flag:
+                Play.Win();
+                break;
+            case Tile.Sign:
+                reads = true;
+                break;
         }
-        if ((tile & Level.Goal) != 0) Play.Win();
+        Hud.ShowHint(reads);
         // Spikes only hurt the feet.
-        if ((Tilemap.FlagsAt(x, (short)(y + 6)) & TileFlags.Hazard) != 0) Die();
+        if (Level.Map.TileAt(x, y + 6) == (byte)Tile.Spikes) Die();
     }
 
     public static void Bounce() => Body.SpeedY = BounceSpeed;
@@ -78,6 +102,7 @@ static class Player {
     public static void Die() {
         if (Dead) return;
         Dead = true;
+        Body.Stop();
         Body.SpeedY = DeathJumpSpeed;
         Audio.Play(Assets.Hit);
         Play.Lose();
@@ -90,6 +115,6 @@ static class Player {
         else if (Body.SpeedX != 0) frame = 1 + Game.Cycle(2, 7);  // walking
         else frame = 0;
         // Level position minus camera position is the screen position. The picture begins 2 pixels left of the body.
-        Sheet.Draw(Body.PixelX - 2 - Tilemap.CameraX, Body.PixelY, frame, left);
+        Tiles.Draw(Body.X - 2 - Camera.X, Body.Y - Camera.Y, frame, LooksLeft);
     }
 }

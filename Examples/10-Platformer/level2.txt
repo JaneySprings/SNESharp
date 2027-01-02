@@ -1,14 +1,43 @@
-                                                                                                              
-                                                                                                              
-      ()                                       ()                                         ()                  
-                            ()                                    ()                                          
-                                                                                                              
-                                                                                                              
-                                          v                                                                   
-                                                   ooo   v                ooo        v      v                 
-          ooo           v            oooo          BBB                 v  ===                 ooo     F       
-          ===                        ====                   ===                               ===     |       
-              X                                                                 ====   S              |       
-  @ ?  b  *  XX           b  m *  ^          XXX b ^^            *  m   b             SS m        b   |   *   
-##################   ################    ###################   #################    ##########################
-%%%%%%%%%%%%%%%%%%   %%%%%%%%%%%%%%%%    %%%%%%%%%%%%%%%%%%%   %%%%%%%%%%%%%%%%%    %%%%%%%%%%%%%%%%%%%%%%%%%%
+                                                                                                                                
+                                                                                                                                
+                                                                      ()                                                        
+                                                                                                                                
+                                             ()                ooooo                                                            
+                                                                                                                                
+                                                                                                        ()                      
+                              ()                        v                                                                       
+                                                                          D             ()                                      
+                                                BQB     b              ^^ 1  m                                                  
+      ()                                             /#######         ########\                                                 
+                                                    /%%%%%%%%         %%%%%%%%%\                                                
+                  QBQ                          m   /%%%%%%%%%         %%%%%%%%%%\                                               
+                           ooo              ,;#####%%%%%%%%%%   V     %%%%%%%%%%%\                                              
+                                          ,;%%%%%%%%%%%%%%%%%         %%%%%%%%%%%%\                                             
+                   *  b           ?  m  ,;%%%%%%%%%%%%%%%%%%%         %%%%%%%%%%%%%\            v                               
+                /#######         #######%%%%%%%%%%%%%%%%%%%%%         %%%%%%%%%%%%%%\       oo                                  
+               /%%%%%%%%         %%%%%%%%%%%%%%%%%%%%%%%%%%%%         %%%%%%%%%%%%%%%\                        QQQQ     F        
+              /%%%%%%%%% H       %%%%%%%%%%%%%%%%%%%%%%%%%%%%         %%%%%%%%%%%%%%%%\   b          ^                 |        
+             /%%%%%%%%%%         %%%%%%%%%%%%%%%%%%%%%%%%%%%%         %%%%%%%%%%%%%%%%%######  #####:.   X          D  |        
+            /%%%%%%%%%%%         %%%%%%%%%%%%%%%%%%%%%%%%%%%%         %%%%%%%%%%%%%%%%%%%%%%%  %%%%%%%:.XX m     m  2  |   *    
+           /%%%%%%%%%%%%         %%%%%%%%%%%%%%%%%%%%%%%%%%%%         %%%%%%%%%%%%%%%%%%%%%%%  %%%%%%%%%########################
+  @  b  m /%%%%%%%%%%%%%         %%%%%%%%%%%%%%%%%%%%%%%%%%%%         %%%%%%%%%%%%%%%%%%%%%%%  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+##########%%%%%%%%%%%%%%         %%%%%%%%%%%%%%%%%%%%%%%%%%%%         %%%%%%%%%%%%%%%%%%%%%%%  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%         %%%%%%%%%%%%%%%%%%%%%%%%%%%%         %%%%%%%%%%%%%%%%%%%%%%%  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%         %%%%%%%%%%%%%%%%%%%%%%%%%%%%         %%%%%%%%%%%%%%%%%%%%%%%  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%         %%%%%%%%%%%%%%%%%%%%%%%%%%%%         %%%%%%%%%%%%%%%%%%%%%%%  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%         %%%%%%%%%%%%%%%%%%%%%%%%%%%%         %%%%%%%%%%%%%%%%%%%%%%%  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+R                             RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+R                             RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+R                             RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+R            oooo             RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+R                  QQ         RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+R                             RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+R           H                 RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+R                             RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+R  D                  X   D   RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+R  1    m   ^^^^^^   XX   2   RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+RMMMMMMMMMMMMMMMMMMMMMMMMMMMMMRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+!

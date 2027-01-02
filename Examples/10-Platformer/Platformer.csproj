@@ -11,11 +11,12 @@
 
   <ItemGroup>
     <SnesBackground Include="../assets/mountains.png" Palette="1" />
-    <SnesSprite Include="../assets/tiles.png" Size="16" />
-    <SnesSprite Include="../assets/hero.png" Size="16" />
-    <SnesSprite Include="../assets/creatures.png" Size="16" />
-    <SnesSprite Include="../assets/bat.png" Size="16" />
-    <SnesTiles Include="../assets/hud.png" />
+    <SnesTiles Include="../assets/tiles.png" Size="16" />
+    <SnesTiles Include="../assets/hero.png" Size="16" />
+    <SnesTiles Include="../assets/creatures.png" Size="16" />
+    <SnesTiles Include="../assets/bat.png" Size="16" />
+    <SnesTiles Include="../assets/lift.png" Size="16" />
+    <SnesTiles Include="../assets/hud.png" Size="8" Colors="4" />
     <SnesBinary Include="level1.txt" Name="Level1" />
     <SnesBinary Include="level2.txt" Name="Level2" />
     <SnesMusic Include="../assets/overworld.it" />

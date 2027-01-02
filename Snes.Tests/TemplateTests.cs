@@ -33,8 +33,8 @@ public class TemplateTests {
         Assert.That(File.Exists(Path.Combine(game, "bin/my-game 2.debug.json")), "F5 needs it");
         // Starts the game, then walks to the right until the edge of the screen.
         var console = Cli.Play(game, 500, "Player_Body:4", "60-65:start,200-500:right");
-        Assert.That(console["Player_Body"][0], Is.EqualTo(240 << 4));
-        Assert.That(console["Player_Body"][1], Is.EqualTo(104 << 4));
+        Assert.That(console["Player_Body"][0], Is.EqualTo(240));
+        Assert.That(console["Player_Body"][1], Is.EqualTo(104));
     });
 
     /// <summary>The namespace has the name of the game, but it must not hide a type of the same name.</summary>

@@ -122,7 +122,8 @@ internal sealed partial class Translator {
                 if (Known(loop.Condition) == false) break;
                 Mark(loop.Condition?.Syntax ?? loop.Syntax, loop.Condition?.Syntax ?? (loop.Syntax as ForStatementSyntax)?.Declaration);
                 var step = string.Join(", ", loop.AtLoopBottom.Select(s => Strip(Expression(s is IExpressionStatementOperation { Operation: var inner } ? inner : s))));
-                Line($"for (; {(loop.Condition == null ? "" : Strip(Expression(loop.Condition)))}; {step}) {{");
+                // Without a condition, 816-tcc makes a loop that never reaches its body.
+                Line($"for (; {(loop.Condition == null ? "1" : Strip(Expression(loop.Condition)))}; {step}) {{");
                 Block(loop.Body);
                 Line("}");
                 break;
@@ -564,12 +565,27 @@ internal sealed partial class Translator {
     private List<string> ArgumentList(System.Collections.Immutable.ImmutableArray<IArgumentOperation> arguments) {
         var result = new List<string>();
         foreach (var a in arguments.OrderBy(a => a.Parameter!.Ordinal)) {
+            CheckTiles(a);
             if (a.ArgumentKind is ArgumentKind.ParamArray or ArgumentKind.ParamCollection) NotSupported(a.Syntax.GetLocation(), "A 'params' call");
             else if (a.Parameter!.GetAttributes().Any(x => x.AttributeClass?.Name == "FormatAttribute")) result.AddRange(Format(a.Value));
             else if (a.Parameter.RefKind != RefKind.None) result.Add(AddressOf(a.Value));
             else result.Add(Strip(Expression(a.Value)));
         }
         return result;
+    }
+
+    /// <summary>All tiles have one type, but the text layer shows other formats than sprites. The wrong one would be a mess of pixels.</summary>
+    private void CheckTiles(IArgumentOperation argument) {
+        if (argument.Value is not IFieldReferenceOperation { Field: var asset } || Format(asset) is not { } has || Format(argument.Parameter!) is not { } needs) return;
+        bool colors = has.Colors != needs.Colors, size = needs.Size != 0 && has.Size != needs.Size;
+        if (!colors && !size) return;
+        var method = argument.Parameter!.ContainingSymbol;
+        Report(Rules.WrongTiles, argument.Syntax.GetLocation(), asset.Name, Describe(has), $"{method.ContainingType.Name}.{method.Name}", Describe(needs),
+            colors && size ? "Colors and Size" : colors ? "Colors" : "Size");
+
+        static (int Colors, int Size)? Format(ISymbol symbol) =>
+            symbol.GetAttributes().FirstOrDefault(a => a.AttributeClass?.Name == "TileFormatAttribute") is { ConstructorArguments: { Length: 2 } values } ? ((int)values[0].Value!, (int)values[1].Value!) : null;
+        static string Describe((int Colors, int Size) format) => (format.Size == 0 ? "" : $"{format.Size}x{format.Size} pixels with ") + $"{format.Colors} colours";
     }
 
     private string Invocation(IInvocationOperation call, Location at) {

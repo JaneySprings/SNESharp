@@ -18,7 +18,7 @@ namespace Snes.Roslyn;
 /// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class SnesGenerator : IIncrementalGenerator {
-    private sealed record Asset(string Kind, string Name, string File, string Options);
+    private sealed record Asset(string Kind, string Name, string File, string Options, string Info);
 
     internal static bool IsGame(AnalyzerConfigOptions options) => IsTrue(options, "SnesGame");
     internal static bool IsLibrary(AnalyzerConfigOptions options) => IsTrue(options, "SnesLibrary");
@@ -33,7 +33,7 @@ public sealed class SnesGenerator : IIncrementalGenerator {
         // Written by the target SnesListAssets. One line for each asset: kind|name|path|options|description
         var assets = context.AdditionalTextsProvider.Where(f => Path.GetFileName(f.Path) == "snes-assets.txt")
             .SelectMany((file, token) => file.GetText(token)?.Lines.Select(l => l.ToString().Split('|')).Where(p => p.Length >= 5) ?? [])
-            .Select((p, _) => new Asset(p[0], p[1] == "" ? AssetNames.FromFile(p[2]) : p[1], Path.GetFileName(p[2]), p[4])).Collect();
+            .Select((p, _) => new Asset(p[0], p[1] == "" ? AssetNames.FromFile(p[2]) : p[1], Path.GetFileName(p[2]), p[3], p[4])).Collect();
         var source = assets.Combine(isGame).Select((pair, _) => pair.Right ? AssetSource(pair.Left) : null);
 
         context.RegisterSourceOutput(source, (output, text) => {
@@ -65,17 +65,21 @@ public sealed class SnesGenerator : IIncrementalGenerator {
         var used = new HashSet<string>();
         foreach (var asset in assets) {
             if (!used.Add(asset.Name)) continue; // snesc reports the clash
-            var info = SecurityElement.Escape(asset.File + (asset.Options == "" ? "" : ", " + asset.Options));
+            var info = SecurityElement.Escape(asset.File + (asset.Info == "" ? "" : ", " + asset.Info));
             var (type, what) = asset.Kind switch {
-                "Background" => ("Background", "Background"), "Sprite" => ("SpriteSheet", "Sprite sheet"), "Mode7" => ("Mode7Image", "Mode 7 picture"), "Font" => ("Font", "Font"), "Tiles" => ("TileSheet", "Tiles"),
+                "Background" => ("Background", "Background"), "Mode7" => ("Mode7Image", "Mode 7 picture"), "Font" => ("Font", "Font"), "Tiles" => ("TileSheet", "Tiles"),
                 "Music" => ("Music", "Song"), "Sound" => ("Sound", "Sound effect"), _ => ("RomData", "Raw bytes of"),
             };
             text.Append($"    /// <summary>{what} <c>{info}</c></summary>\n");
+            if (asset.Kind == "Tiles") text.Append($"    [TileFormat({Number("Colors")}, {Number("Size")})]\n");
             text.Append(asset.Kind switch {
                 "Music" => $"    public const Music {asset.Name} = (Music){(AssetNames.IsSnapshot(asset.File) ? snapshot++ : song++)};\n",
                 "Sound" => $"    public const Sound {asset.Name} = (Sound){sound++};\n",
                 _ => $"    [Native(\"asset_{asset.Name}\")] public static readonly {type} {asset.Name};\n",
             });
+
+            // snesc reports what is no number
+            int Number(string option) => asset.Options.Split(',').Select(o => o.Split('=')).Where(o => o.Length == 2 && o[0] == option && int.TryParse(o[1], out _)).Select(o => int.Parse(o[1])).FirstOrDefault();
         }
         return text.Append("}\n").ToString();
     }

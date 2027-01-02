@@ -109,8 +109,16 @@ static class Program {
         Put(timer.Tick()); Put(timer.Seconds); Put(timer.Tick()); Put(timer.Tick()); Put(timer.Running);
         Body body = new Body();
         body.Place(-20, 30, 12, 16);
-        body.Fall(); body.Fall(100, 50);
-        Put(body.X); Put(body.PixelX); Put(body.PixelY); Put(body.SpeedY);
+        body.SpeedX = -25; body.SpeedY = 7;
+        for (int i = 0; ; i++) { // no condition
+            if (i == 9) break;
+            body.Move(); Put(body.X); Put(body.Y);
+        }
+        Put(body.CenterX); Put(body.CenterY); Put(body.Right); Put(body.Bottom);
+        body.Contacts = Contact.Floor | Contact.Left; Put(body.OnGround); Put(body.HitWall); Put(body.HitCeiling);
+        local = 100; local.Limit(-5, 20); Put(local); local.Limit(30, 40); Put(local);
+        for (int i = 0; i < 12; i++) { local.Approach(-9, 2); Put(local); }
+        for (int i = 0; i < 12; i++) { local.Approach(9, 1); Put(local); }
     }
 
     public static void Run() {
@@ -327,7 +335,8 @@ static class Program {
         for (int a = 0; a < 256; a += 37) { Put(Fixed.Sin((byte)a)); Put(Fixed.Cos((byte)a)); Put(Fixed.CircleX(200, (byte)a)); }
         Put(Fixed.ToPixels(-17)); Put(Fixed.FromPixels(-3)); Put(Sprites.Frame16(9)); Put(Sprites.Frame32(5));
         Animation walk = default; walk.Play(4, 3, 2); for (int i = 0; i < 8; i++) Put(walk.Tick());
-        Body one = new Body { X = 160, Y = 160, Width = 16, Height = 16 }, two = new Body { X = 300, Y = 200, Width = 8, Height = 8 };
-        Put(Physics.Overlap(one, two)); two.X = 416; Put(Physics.Overlap(one, two)); two.X = 415; Put(Physics.Overlap(two, one)); two.Y = -200; Put(Physics.Overlap(one, two));
+        Body one = new Body { X = 10, Y = 10, Width = 16, Height = 16 }, two = new Body { X = 18, Y = 12, Width = 8, Height = 8 };
+        Put(one.Overlaps(two)); two.X = 26; Put(one.Overlaps(two)); two.X = 25; Put(two.Overlaps(one)); two.Y = -200; Put(one.Overlaps(two)); two.X = -3; two.Y = 2; Put(one.Overlaps(two));
+        two.Width = 255; Put(two.Overlaps(-20, 0, 18, 30)); Put(two.Overlaps(-20, 0, 17, 30)); Put(two.Overlaps(200, 0, 300, 30));
     }
 }

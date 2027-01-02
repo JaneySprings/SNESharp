@@ -12,8 +12,8 @@
 
   <!-- Each file becomes a member of the class Assets: assets/hero.png is Assets.Hero. -->
   <ItemGroup>
-    <SnesSprite Include="assets/hero.png" Size="16" />
-    <SnesSprite Include="assets/items.png" Size="16" />
+    <SnesTiles Include="assets/hero.png" Size="16" />
+    <SnesTiles Include="assets/items.png" Size="16" />
     <SnesMusic Include="assets/overworld.it" />
     <SnesSound Include="assets/coin.wav" />
   </ItemGroup>

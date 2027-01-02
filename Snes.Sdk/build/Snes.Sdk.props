@@ -18,12 +18,11 @@
   <!-- Defaults of the asset items -->
   <ItemDefinitionGroup>
     <SnesBackground><Name></Name><Colors>16</Colors><Palette>1</Palette><Priority>false</Priority></SnesBackground>
-    <SnesSprite><Name></Name><Size>16</Size></SnesSprite>
+    <SnesTiles><Name></Name><Size>16</Size><Colors>16</Colors><Palette></Palette></SnesTiles>
     <SnesMode7><Name></Name></SnesMode7>
     <SnesMusic><Name></Name></SnesMusic>
     <SnesSound><Name></Name></SnesSound>
     <SnesFont><Name></Name></SnesFont>
-    <SnesTiles><Name></Name><Palette>1</Palette></SnesTiles>
     <SnesBinary><Name></Name></SnesBinary>
   </ItemDefinitionGroup>
 </Project>

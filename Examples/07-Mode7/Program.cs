@@ -9,7 +9,7 @@ using Snes;
 namespace Mode7Demo;
 
 static class Program {
-    static SpriteSet ship;
+    static SpriteTiles ship;
     static ushort x = 512, y = 512; // the picture has 1024x1024 pixels
     static byte angle;              // 256 steps are a full turn
     static ushort scale = 0x100;    // 0x100 is the original size; larger numbers show more of the picture

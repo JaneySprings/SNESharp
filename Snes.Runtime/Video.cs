@@ -97,7 +97,7 @@ public static class Video {
     /// <summary>Selects the background mode and shows all layers the mode has, plus sprites.</summary>
     /// <param name="mode">The background mode. For mode 7 use <see cref="Mode7"/>.</param>
     /// <param name="options">Tile sizes and BG3 priority.</param>
-    [Native("setMode")] public static extern void SetMode(BgMode mode, BgModeOptions options = BgModeOptions.None);
+    [Native("rt_set_mode")] public static extern void SetMode(BgMode mode, BgModeOptions options = BgModeOptions.None);
 
     /// <summary>Turns the picture on at full brightness, after waiting for the next frame.</summary>
     [Native("setScreenOn")] public static extern void ScreenOn();
@@ -173,6 +173,8 @@ public static class Bg {
     [Native("rt_bg_tiles")] public static extern void SetTiles(Layer layer, ushort address);
     /// <summary>Tells a layer where its map is. The word address must be a multiple of 0x400.</summary>
     [Native("bgSetMapPtr")] public static extern void SetMap(Layer layer, ushort address, MapSize size);
+    /// <summary>Chooses between tiles of 16x16 and 8x8 pixels for a layer. <see cref="Video.SetMode"/> sets it for all layers.</summary>
+    [Native("rt_large_tiles")] public static extern void UseLargeTiles(Layer layer, bool large);
 }
 
 /// <summary>
@@ -221,9 +223,9 @@ public enum BlendMode : byte {
 /// <summary>Hardware colour blending: transparency, tinting, shadows.</summary>
 public static class ColorMath {
     /// <summary>Starts blending on the given main-screen layers.</summary>
-    [Native("setColorEffect({0}, (u8)(({1}) | ({2})))")] public static extern void Enable(BlendWith with, BlendMode mode, Layers layers);
+    [Native("rt_color_math({0}, (u8)(({1}) | ({2})))")] public static extern void Enable(BlendWith with, BlendMode mode, Layers layers);
     /// <summary>Stops all blending.</summary>
-    [Native("setColorEffect(0x30, 0)")] public static extern void Disable();
+    [Native("rt_color_math(0x30, 0)")] public static extern void Disable();
     /// <summary>Sets the colour for <see cref="BlendWith.FixedColor"/>. Components are 0-31.</summary>
     [Native("rt_fixed_color")] public static extern void FixedColor(int red, int green, int blue);
 }
@@ -236,6 +238,11 @@ public static class Window {
     [Native("rt_window_mask({0}, 0x22)")] public static extern void HideInside(Layers layers);
     /// <summary>Hides the layers outside the span, so they only show through the window.</summary>
     [Native("rt_window_mask({0}, 0x33)")] public static extern void HideOutside(Layers layers);
+    /// <summary>
+    /// Makes everything outside the span black, also the backdrop and its gradient. Good for transitions. Until
+    /// <see cref="Disable"/> it can be combined with <see cref="ColorMath"/>, but not with the other methods here.
+    /// </summary>
+    [Native("rt_window_black")] public static extern void BlackOutside();
     /// <summary>Turns the window off.</summary>
     [Native("rt_window_mask(0, 0)")] public static extern void Disable();
 }

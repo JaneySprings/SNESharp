@@ -2,7 +2,7 @@
 var folder = args.Length > 0 ? args[0] : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../Examples/assets"));
 var native = args.Length > 0 ? folder : Path.GetFullPath(Path.Combine(folder, "../../Snes.Sdk/native"));
 Directory.CreateDirectory(folder);
-Hero(); Creatures(); Bat(); Ship(); Tiles(); Mountains(); Forest(); Sunset(); World(); Layers(); Hud();
+Hero(); Creatures(); Bat(); Ship(); Tiles(); Lift(); Mountains(); Forest(); Sunset(); World(); Layers(); Hud();
 Sounds.SaveAll(folder);
 Sounds.SaveSongs(folder);
 Snapshots.Save(folder);
@@ -90,10 +90,12 @@ void Ship() {
     c.Save(At("ship.png"));
 }
 
-// Level tiles, 16x16: 0 air, 1 grass, 2 soil, 3 brick, 4 plank, 5 spikes, 6 coin, 7 pole, 8 flag, 9 bush, 10-11 cloud, 12 stone, 13 flower, 14 crate, 15 sign
+// Level tiles, 16x16: 0 air, 1 grass, 2 soil, 3 brick, 4 plank, 5 spikes, 6 coin, 7 pole, 8 flag, 9 bush, 10-11 cloud, 12 stone, 13 flower, 14 crate, 15 sign,
+// 16 slope up, 17 slope down, 18-19 gentle slope up, 20-21 gentle slope down, 22 question block, 23 used block,
+// 24-25 door, 26 rock, 27 rock with moss
 void Tiles() {
     var random = new Random(7);
-    var c = new Canvas(128, 32);
+    var c = new Canvas(128, 64);
     (int X, int Y) Cell(int n) => (n % 8 * 16, n / 8 * 16);
     void Soil(int n) {
         var (x, y) = Cell(n);
@@ -111,7 +113,10 @@ void Tiles() {
     var (px0, py0) = Cell(4);
     c.Rect(px0, py0, 16, 6, 0x784020); c.Rect(px0, py0 + 1, 16, 2, 0xF0C080); c.Rect(px0, py0 + 3, 16, 1, 0xC88050); c.Rect(px0 + 2, py0 + 6, 2, 3, 0x784020); c.Rect(px0 + 12, py0 + 6, 2, 3, 0x784020);
     var (sx0, sy0) = Cell(5);
-    for (var s = 0; s < 4; s++) for (var y = 0; y < 10; y++) for (var x = 0; x <= y * 4 / 10; x++) c[sx0 + s * 4 + 2 - y * 2 / 10 + x - (y > 5 ? 0 : 0), sy0 + 6 + y] = x == 0 ? 0xF8F8F8 : 0x9098A8;
+    for (var s = 0; s < 4; s++) for (var y = 0; y < 10; y++) for (var x = 0; x <= y * 4 / 10; x++) {
+        var sx = s * 4 + 2 - y * 2 / 10 + x;
+        if (sx < 16) c[sx0 + sx, sy0 + 6 + y] = x == 0 ? 0xF8F8F8 : 0x9098A8; // not into the next tile
+    }
     var (cx, cy) = Cell(6);
     c.Ellipse(cx + 8, cy + 8, 5.5, 6.5, 0x784020); c.Ellipse(cx + 8, cy + 8, 4.5, 5.5, 0xF8D030); c.Rect(cx + 7, cy + 5, 2, 6, 0xC88050);
     foreach (var n in (int[])[7, 8]) { var (x, y) = Cell(n); c.Rect(x + 3, y + (n == 8 ? 2 : 0), 2, 16 - (n == 8 ? 2 : 0), 0xF8F8F8); c.Rect(x + 5, y + (n == 8 ? 2 : 0), 1, 16 - (n == 8 ? 2 : 0), 0x9098A8); }
@@ -131,7 +136,47 @@ void Tiles() {
     c.Rect(rx, ry, 16, 16, 0x784020); c.Rect(rx + 1, ry + 1, 14, 14, 0xF0C080); c.Rect(rx + 3, ry + 3, 10, 10, 0xC88050); for (var i = 0; i < 10; i++) { c.Rect(rx + 3 + i, ry + 3 + i, 1, 1, 0x784020); c.Rect(rx + 12 - i, ry + 3 + i, 1, 1, 0x784020); }
     var (gx, gy) = Cell(15);
     c.Rect(gx + 7, gy + 9, 2, 7, 0x784020); c.Rect(gx + 1, gy + 2, 14, 8, 0x784020); c.Rect(gx + 2, gy + 3, 12, 6, 0xF0C080); c.Rect(gx + 4, gy + 5, 7, 2, 0xC88050);
+
+    // Slopes: soil with grass along the upper edge. The heights are those of TileCollision.DefaultHeights.
+    Func<int, int>[] slopes = [x => x + 1, x => 16 - x, x => x / 2 + 1, x => x / 2 + 9, x => 16 - x / 2, x => 8 - x / 2];
+    for (var s = 0; s < slopes.Length; s++) {
+        Soil(16 + s);
+        var (x0, y0) = Cell(16 + s);
+        for (var x = 0; x < 16; x++) {
+            int top = 16 - slopes[s](x), grass = 5 + x * 7 % 3;
+            c.Rect(x0 + x, y0, 1, top, -1);
+            for (var y = top; y < Math.Min(16, top + grass); y++) c[x0 + x, y0 + y] = y < top + 2 ? 0x80D850 : y < top + grass - 1 ? 0x38A038 : 0x186828;
+        }
+    }
+    void Block(int n, int light, int middle, int dark) {
+        var (x, y) = Cell(n);
+        c.Rect(x, y, 16, 16, dark); c.Rect(x + 1, y + 1, 14, 14, light); c.Rect(x + 2, y + 2, 13, 13, middle);
+        foreach (var (dx, dy) in ((int, int)[])[(2, 2), (13, 2), (2, 13), (13, 13)]) c[x + dx, y + dy] = dark;
+    }
+    Block(22, 0xF0C080, 0xF8D030, 0x784020); Block(23, 0xC88050, 0xA86038, 0x784020);
+    var (qx, qy) = Cell(22);
+    foreach (var (dx, dy, w, h) in ((int, int, int, int)[])[(5, 3, 6, 2), (4, 4, 2, 3), (10, 4, 2, 3), (8, 7, 3, 2), (7, 8, 2, 2), (7, 11, 2, 2)]) c.Rect(qx + dx, qy + dy, w, h, 0x784020);
+    var (dx0, dy0) = Cell(24);
+    var (dx1, dy1) = Cell(25);
+    c.Ellipse(dx0 + 8, dy0 + 9, 8, 8, 0x784020); c.Rect(dx0, dy0 + 9, 16, 7, 0x784020); c.Rect(dx1, dy1, 16, 16, 0x784020);
+    c.Ellipse(dx0 + 8, dy0 + 9, 6, 6, 0xC88050); c.Rect(dx0 + 2, dy0 + 9, 12, 7, 0xC88050); c.Rect(dx1 + 2, dy1, 12, 16, 0xC88050);
+    foreach (var line in (int[])[5, 10]) { c.Rect(dx0 + line, dy0 + 5, 1, 11, 0xA86038); c.Rect(dx1 + line, dy1, 1, 16, 0xA86038); }
+    c.Rect(dx1 + 11, dy1 + 1, 2, 2, 0xF8D030);
+    foreach (var n in (int[])[26, 27]) {
+        var (x, y) = Cell(n);
+        c.Rect(x, y, 16, 16, 0x506070);
+        for (var i = 0; i < 7; i++) c.Rect(x + random.Next(13), y + random.Next(14), 3, 1, 0x9098A8);
+        if (n == 27) for (var i = 0; i < 16; i++) { var h = 3 + i * 7 % 3; c.Rect(x + i, y, 1, h, 0x186828); c.Rect(x + i, y, 1, 1, 0x38A038); }
+    }
     c.Save(At("tiles.png"));
+}
+
+// One 16x16 frame: a board of 8 pixels height. Several next to each other make a lift.
+void Lift() {
+    var c = new Canvas(16, 16);
+    c.Rect(0, 0, 16, 8, 0x384060); c.Rect(0, 1, 16, 5, 0x90A8D0); c.Rect(0, 1, 16, 1, 0xE0F0F8); c.Rect(0, 5, 16, 1, 0x6078A8);
+    c.Rect(3, 3, 2, 2, 0x384060); c.Rect(11, 3, 2, 2, 0x384060);
+    c.Save(At("lift.png"));
 }
 
 // Tiles of 8x8 for the text layer, 8 in a row. Each has up to 3 colours.

@@ -70,7 +70,7 @@ public class PackageTests {
         #if DEBUG
                 DebugOnly();
         #endif
-                while (true) { used += (ushort)body.PixelX; Video.WaitVBlank(); }
+                while (true) { used += (ushort)body.CenterX; Video.WaitVBlank(); }
                 Dead();
                 static void DeadLocal() => deadArray[1] = 1;
             }
@@ -86,12 +86,12 @@ public class PackageTests {
         }
         var release = Names("Release");
         Assert.That(release, Does.Contain(" Program_Main").And.Contain(" Program_used"));
-        foreach (var name in (string[])["Dead", "dead", "DebugOnly", "Program_unused", "Unused", "Mode7", "Tilemap", "PixelX" /* written in place of the call */]) Assert.That(release, Does.Not.Contain(name));
+        foreach (var name in (string[])["Dead", "dead", "DebugOnly", "Program_unused", "Unused", "Mode7", "Tilemap", "CenterX" /* written in place of the call */]) Assert.That(release, Does.Not.Contain(name));
         Assert.That(File.ReadAllText(Directory.GetFiles(Path.Combine(game, "obj/Release"), "game.c", SearchOption.AllDirectories).Single()), Does.Not.Contain("unread"));
 
         // Changing the configuration replaces the ROM, also if it was built before.
         var rom = File.ReadAllBytes(Path.Combine(game, "bin/MyGame.sfc"));
-        Assert.That(Names("Debug"), Does.Contain("DebugOnly").And.Contain("PixelX"));
+        Assert.That(Names("Debug"), Does.Contain("DebugOnly").And.Contain("CenterX"));
         Assert.That(Names("Release"), Does.Not.Contain("DebugOnly"));
         Assert.That(File.ReadAllBytes(Path.Combine(game, "bin/MyGame.sfc")), Is.EqualTo(rom));
     });
@@ -205,7 +205,7 @@ public class PackageTests {
     [Test]
     public void DrawsTilesOnTheTextLayer() => InNewProject("""
         static class Program {
-            static TileSet first, second;
+            static TextTiles first, second;
             static ushort done;
             static void Main() {
                 Video.ScreenOff();
@@ -225,7 +225,7 @@ public class PackageTests {
         """, [], game => {
         var project = Path.Combine(game, "MyGame.csproj");
         var picture = Path.Combine(Cli.Root, "Examples/assets/hud.png");
-        File.WriteAllText(project, File.ReadAllText(project).Replace("</Project>", $"""<ItemGroup><SnesTiles Include="{picture}" /><SnesTiles Include="{picture}" Name="More" /></ItemGroup></Project>"""));
+        File.WriteAllText(project, File.ReadAllText(project).Replace("</Project>", $"""<ItemGroup><SnesTiles Include="{picture}" Size="8" Colors="4" /><SnesTiles Include="{picture}" Name="More" Size="8" Colors="4" /></ItemGroup></Project>"""));
         Cli.Dotnet(game, "build", "-warnaserror");
         var console = Cli.Play(game, 60, "scr_txt_font_map:192,Program_done:2");
         Assert.That(console["Program_done"][0], Is.EqualTo(1));
@@ -241,10 +241,54 @@ public class PackageTests {
         Assert.That(new[] { map[5], map[8], map[64 + 5], map[64 + 8] }, Is.Unique);
 
         // Too many colours in the picture
-        File.WriteAllText(project, File.ReadAllText(project).Replace("hud.png\" />", "hud.png\" Palette=\"2\" />"));
+        File.WriteAllText(project, File.ReadAllText(project).Replace("Colors=\"4\"", "Colors=\"4\" Palette=\"2\""));
         var (code, output) = Cli.TryDotnet(game, "build");
         Assert.That(code, Is.Not.Zero);
         Assert.That(output, Does.Contain("needs 3 palettes of 3 colours, but only 2 are left from palette 2"));
+    });
+
+    /// <summary>All tiles have one type. Loading them for something that needs another format is an error with an explanation.</summary>
+    [Test]
+    public void ExplainsWrongTiles() => InNewProject("""
+        static class Program {
+            static SpriteTiles sprites;
+            static TextTiles icons;
+            static Tilemap map;
+            static byte[] cells = new byte[16];
+            static void Main() {
+                sprites.Load(Assets.Icons);
+                icons.Load(Assets.Ship);
+                map.Start(Layer.Bg1, Assets.Ship, cells, 16, 1);
+                Mine(Assets.Icons);
+                sprites.Load(Assets.Ship);
+                icons.Load(Assets.Icons);
+            }
+            static void Mine([TileFormat(colors: 16, size: 32)] in TileSheet tiles) { }
+        }
+        """, [], game => {
+        var project = Path.Combine(game, "MyGame.csproj");
+        var assets = Path.Combine(Cli.Root, "Examples/assets");
+        var empty = File.ReadAllText(project);
+        void Items(string items) => File.WriteAllText(project, empty.Replace("</Project>", $"<ItemGroup>{items}</ItemGroup></Project>"));
+        Items($"""<SnesTiles Include="{assets}/ship.png" Size="32" /><SnesTiles Include="{assets}/hud.png" Name="Icons" Size="8" Colors="4" />""");
+        var (code, output) = Cli.TryDotnet(game, "build");
+        Assert.That(code, Is.Not.Zero);
+        Assert.That(output, Does.Contain("'Icons' has tiles of 8x8 pixels with 4 colours, but 'SpriteTiles.Load' needs 16 colours. Change Colors of"));
+        Assert.That(output, Does.Contain("'Ship' has tiles of 32x32 pixels with 16 colours, but 'TextTiles.Load' needs 8x8 pixels with 4 colours. Change Colors and Size of"));
+        Assert.That(output, Does.Contain("'Ship' has tiles of 32x32 pixels with 16 colours, but 'Tilemap.Start' needs 16x16 pixels with 16 colours. Change Size of"));
+        Assert.That(output, Does.Contain("'Icons' has tiles of 8x8 pixels with 4 colours, but 'Program.Mine' needs 32x32 pixels with 16 colours"));
+        Assert.That(output, Does.Not.Contain("Program.cs(12,").And.Not.Contain("Program.cs(13,"), "the last two lines of Main are right");
+
+        // Options that do not go together
+        File.WriteAllText(Path.Combine(game, "Program.cs"), "using Snes;\nwhile (true) Video.WaitVBlank();");
+        foreach (var (options, error) in new[] {
+            ("Size=\"16\" Colors=\"4\"", "needs Size=\"8\""), ("Size=\"8\" Palette=\"2\"", "Palette is only for tiles with Colors=\"4\""), ("Size=\"8\" Colors=\"8\"", "Colors must be 16, or 4"),
+        }) {
+            Items($"""<SnesTiles Include="{assets}/hud.png" {options} />""");
+            (code, output) = Cli.TryDotnet(game, "build");
+            Assert.That(code, Is.Not.Zero, options);
+            Assert.That(output, Does.Contain(error));
+        }
     });
 
     /// <summary>A game that uses a library, which uses another one that the game uses as well.</summary>

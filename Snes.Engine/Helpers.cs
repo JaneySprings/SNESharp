@@ -14,6 +14,26 @@ public static class NumberExtensions {
         }
     }
 
+    /// <summary>
+    /// Keeps the variable between two limits. This is also how a camera leaves the player some space:
+    /// <c>cameraX.Limit(playerX - 140, playerX - 100);</c>
+    /// </summary>
+    public static void Limit(this ref short value, int minimum, int maximum) {
+        if (value < minimum) value = (short)minimum;
+        if (value > maximum) value = (short)maximum;
+    }
+
+    /// <summary>
+    /// Goes a part of the way to the target, so it is fast at first and then slower: half of the way with a
+    /// <paramref name="shift"/> of 1, a quarter with 2, an eighth with 3. Always arrives.
+    /// </summary>
+    public static void Approach(this ref short value, short target, byte shift) {
+        short way = (short)(target - value);
+        short step = (short)(way >> shift);
+        if (step == 0 && way != 0) step = 1; // way >> shift is never 0 for a negative way
+        value += step;
+    }
+
     /// <summary>Adds to the variable, but keeps it between two limits. Returns true if it changed.</summary>
     public static bool Change(this ref byte value, int by, byte minimum, byte maximum) {
         short next = (short)(value + by);

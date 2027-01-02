@@ -13,10 +13,10 @@ public static class Effects {
 
     private static byte[] gradient = new byte[28 * 5 + 1];
     private static byte[] wave = new byte[56 * 3 + 1];
-    // One table is shown while the other one is written. Layout: lines above, a run of lines with their own edges, nothing.
-    private static byte[] spotlightA = new byte[3 * 3 + 1 + 126 * 2 + 1];
-    private static byte[] spotlightB = new byte[3 * 3 + 1 + 126 * 2 + 1];
-    private static byte[] halfWidths = new byte[64];
+    // One table is shown while the other one is written. Layout: lines above, runs of lines with their own edges, nothing.
+    private static byte[] spotlightA = new byte[2 * 3 + 2 + 224 * 2 + 4];
+    private static byte[] spotlightB = new byte[2 * 3 + 2 + 224 * 2 + 4];
+    private static byte[] halfWidths = new byte[256];
     private static byte halfWidthsRadius;
     private static bool useB;
 
@@ -61,48 +61,50 @@ public static class Effects {
     /// <summary>Stops the wave.</summary>
     public static void StopWave() => Hdma.Stop(WaveChannel);
 
-    /// <summary>Moves window 1 to a circle. Choose what it hides with <see cref="Window.HideOutside"/>.</summary>
+    /// <summary>Moves window 1 to a circle. Choose what it hides with <see cref="Window.HideOutside"/> or <see cref="Window.BlackOutside"/>.</summary>
     /// <param name="centerX">Centre in pixels.</param>
     /// <param name="centerY">Centre in pixels.</param>
-    /// <param name="radius">Radius in pixels, 1-63. Changing the radius takes longer than moving the circle.</param>
+    /// <param name="radius">Radius in pixels, 1-255. A large circle, or another radius, takes more time.</param>
     public static void Spotlight(int centerX, int centerY, byte radius) {
         if (radius != halfWidthsRadius) MeasureCircle(radius);
         byte[] table = useB ? spotlightB : spotlightA;
         useB = !useB;
 
-        short top = (short)(centerY - radius + 1);
-        short line = (short)(1 - radius); // relative to the centre
-        byte count = (byte)(radius * 2 - 1);
-        if (top < 1) { // partly above the screen
-            short hidden = (short)(1 - top);
-            if (hidden >= count) hidden = (short)(count - 1);
-            line += hidden;
-            count -= (byte)hidden;
-            top = 1;
+        // "first" is the number of lines above the circle, "line" is relative to the centre.
+        short first = (short)(centerY - radius + 1), line = (short)(1 - radius);
+        if (first < 1) { // partly above the screen
+            line += (short)(1 - first);
+            first = 1;
         }
+        short count = (short)(radius - line);
+        if (count > 225 - first) count = (short)(225 - first); // partly below
+        if (count < 0) count = 0;
 
         // A left edge that is greater than the right edge means "nothing".
         ushort at = 0;
-        if (top > 127) {
-            table[0] = 127; table[1] = 255; table[2] = 0;
-            at = 3;
-            top -= 127;
+        while (first > 0) {
+            byte lines = (byte)(first > 127 ? 127 : first);
+            table[at] = lines; table[at + 1] = 255; table[at + 2] = 0;
+            at += 3;
+            first -= lines;
         }
-        if (top > 127) top = 127;
-        table[at] = (byte)top; table[at + 1] = 255; table[at + 2] = 0;
-        table[at + 3] = (byte)(0x80 | count);
-        at += 4;
-        for (; count != 0; count--) {
-            byte half = halfWidths[line < 0 ? -line : line];
-            short left = (short)(centerX - half);
-            short right = (short)(centerX + half);
-            if (right < 0 || left > 255) { left = 255; right = 0; }
-            if (left < 0) left = 0;
-            if (right > 255) right = 255;
-            table[at] = (byte)left;
-            table[at + 1] = (byte)right;
-            at += 2;
-            line++;
+        while (count > 0) {
+            byte lines = (byte)(count > 127 ? 127 : count);
+            count -= lines;
+            table[at] = (byte)(0x80 | lines);
+            at++;
+            for (; lines != 0; lines--) {
+                byte half = halfWidths[line < 0 ? -line : line];
+                short left = (short)(centerX - half);
+                short right = (short)(centerX + half);
+                if (right < 0 || left > 255) { left = 255; right = 0; }
+                if (left < 0) left = 0;
+                if (right > 255) right = 255;
+                table[at] = (byte)left;
+                table[at + 1] = (byte)right;
+                at += 2;
+                line++;
+            }
         }
         table[at] = 1; table[at + 1] = 255; table[at + 2] = 0; table[at + 3] = 0;
         Hdma.Start(SpotlightChannel, HdmaMode.TwoRegisters, 0x26, table);
@@ -110,12 +112,16 @@ public static class Effects {
 
     private static void MeasureCircle(byte radius) {
         halfWidthsRadius = radius;
-        ushort limit = (ushort)(radius * radius);
-        byte half = radius;
+        ushort half = radius;
+        short error = 0; // half * half + line * line - radius * radius, without multiplying
         // Outwards from the middle line, the width only shrinks.
-        for (byte line = 0; line < radius; line++) {
-            while (half > 0 && (ushort)(half * half + line * line) > limit) half--;
-            halfWidths[line] = half;
+        for (ushort line = 0; line < radius; line++) {
+            while (error > 0) {
+                error -= (short)(half + half - 1);
+                half--;
+            }
+            halfWidths[line] = (byte)half;
+            error += (short)(line + line + 1);
         }
     }
 

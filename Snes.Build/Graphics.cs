@@ -3,7 +3,8 @@ namespace Snes.Build;
 /// <summary>Converts pictures to the console's tile formats.</summary>
 internal static class Graphics {
     public sealed record BackgroundData(byte[] Tiles, byte[] Map, byte[] Palette, int PaletteStart, int MapShape, int TileCount);
-    public sealed record SpriteData(byte[] Tiles, byte[] Palette, int FrameSize, int FrameCount);
+    /// <summary>Entries and PaletteStart are only for tiles with 4 colours.</summary>
+    public sealed record TileData(byte[] Tiles, byte[] Palette, byte[] Entries, int PaletteStart, int Size, int Count, int Columns);
     public sealed record Mode7Data(byte[] Tiles, byte[] Map, byte[] Palette, int TileCount);
 
     private static void CheckSize(Picture p, int multiple, int maxWidth, int maxHeight, string file) {
@@ -76,9 +77,18 @@ internal static class Graphics {
         return new(bytes, map, [.. palettes.SelectMany(c => PaletteBytes(c, colors))], slot * colors % 256, shape, tiles.Count);
     }
 
+    /// <summary>A grid of square tiles: 16 colours for sprites and maps, 4 for the text layer.</summary>
+    public static TileData Tiles(string file, int size, int colors, int? palette) => colors switch {
+        4 => TilesForText(file, size, palette ?? 1),
+        16 when palette != null => throw new BuildError("Palette is only for tiles with Colors=\"4\". Sprites and maps choose the palette when the game loads them", file),
+        16 => Tiles(file, size),
+        _ => throw new BuildError("Colors must be 16, or 4 for tiles on the text layer", file),
+    };
+
     /// <summary>Tiles for the text layer. The entries have the format of a tile map, but are in the order of the picture.</summary>
-    public static (byte[] Tiles, byte[] Entries, byte[] Palette, int PaletteStart, int Columns) Tiles(string file, int slot) {
+    private static TileData TilesForText(string file, int size, int slot) {
         const int free = 256 - 96; // behind the characters of the font
+        if (size != 8) throw new BuildError("Tiles with Colors=\"4\" are for the text layer, which needs Size=\"8\". Larger pictures are blocks of them", file);
         var p = Picture.Load(file);
         CheckSize(p, 8, 256, 256, file);
         if (slot is < 1 or > 3) throw new BuildError("Palette must be 1 to 3; 0 belongs to the text", file);
@@ -86,34 +96,35 @@ internal static class Graphics {
         if (b.Palette.Length / 8 > 4 - slot) throw new BuildError($"needs {b.Palette.Length / 8} palettes of 3 colours, but only {4 - slot} are left from palette {slot}. Use fewer colours, or the same 3 colours in more tiles.", file);
         if (b.TileCount > free) throw new BuildError($"has {b.TileCount} different tiles; the limit is {free}", file);
         int columns = p.Width / 8, rows = p.Height / 8;
-        return (b.Tiles, [.. Enumerable.Range(0, rows).SelectMany(y => b.Map.AsSpan(y * 64, columns * 2).ToArray())], b.Palette, b.PaletteStart, columns);
+        return new(b.Tiles, b.Palette, [.. Enumerable.Range(0, rows).SelectMany(y => b.Map.AsSpan(y * 64, columns * 2).ToArray())], b.PaletteStart, size, columns * rows, columns);
     }
 
-    public static SpriteData Sprite(string file, int size, bool brightestFirst = false) {
+    /// <summary>Tiles with 16 colours, 16 small ones in a row, as the console expects them.</summary>
+    public static TileData Tiles(string file, int size, bool brightestFirst = false) {
         var p = Picture.Load(file);
         if (size is not (8 or 16 or 32 or 64)) throw new BuildError("Size must be 8, 16, 32 or 64", file);
         CheckSize(p, size, 1024, 1024, file);
         var keep = KeepsIndices(p, 16);
         List<int> palette = keep ? [.. p.Palette!.Take(16)] : [0, .. p.Pixels.Where(c => c >= 0).Distinct()];
         if (brightestFirst && !keep) palette = [0, .. palette.Skip(1).OrderByDescending(c => (c & 31) * 3 + (c >> 5 & 31) * 6 + (c >> 10 & 31))];
-        if (palette.Count > 16) throw new BuildError($"has {palette.Count - 1} colours; sprites can use 15 plus transparency", file);
+        if (palette.Count > 16) throw new BuildError($"has {palette.Count - 1} colours; tiles can use 15 plus transparency", file);
 
-        int perRow = 128 / size, frames = p.Width / size * (p.Height / size), across = size / 8;
-        var sheetRows = (frames + perRow - 1) / perRow * across;
+        int perRow = 128 / size, count = p.Width / size * (p.Height / size), across = size / 8;
+        var sheetRows = (count + perRow - 1) / perRow * across;
         var result = new byte[sheetRows * 16 * 32];
-        for (var frame = 0; frame < frames; frame++) {
-            int sourceX = frame % (p.Width / size) * across, sourceY = frame / (p.Width / size) * across;
+        for (var n = 0; n < count; n++) {
+            int sourceX = n % (p.Width / size) * across, sourceY = n / (p.Width / size) * across;
             for (var ty = 0; ty < across; ty++) {
                 for (var tx = 0; tx < across; tx++) {
                     var tile = keep ? TileIndices(p, sourceX + tx, sourceY + ty)
                         : [.. TilePixels(p, sourceX + tx, sourceY + ty).Select(c => (byte)(c < 0 ? 0 : palette.IndexOf(c, 1)))];
-                    var at = (frame / perRow * across + ty) * 16 + frame % perRow * across + tx;
+                    var at = (n / perRow * across + ty) * 16 + n % perRow * across + tx;
                     Encode(tile, 4).CopyTo(result, at * 32);
                 }
             }
         }
-        if (result.Length > 0x4000) throw new BuildError($"needs {result.Length / 1024} KB; sprites have 16 KB of video memory", file);
-        return new(result, PaletteBytes(palette, 16), size, frames);
+        if (result.Length > 0x4000) throw new BuildError($"needs {result.Length / 1024} KB; there are 16 KB of video memory for tiles", file);
+        return new(result, PaletteBytes(palette, 16), [], 0, size, count, p.Width / size);
     }
 
     public static Mode7Data Mode7(string file) {

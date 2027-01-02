@@ -31,15 +31,14 @@ You need a Mac with Apple silicon and the .NET 10 SDK.
 | `02-Controls` | Held, pressed and released buttons, two players |
 | `03-Backgrounds` | Two scrolling layers, parallax, sprites between layers |
 | `04-VideoModes` | Modes 0, 1 and 3: layers against colours |
-| `05-Sprites` | Sheets, palettes, two sizes, animation, mirroring, 54 sprites at once |
+| `05-SpritesAndTiles` | The same picture as a sprite, at any pixel, and as a tile, in the grid of a layer; hearts on the text layer |
 | `06-Audio` | Music, sound effects, volume, panning |
 | `07-Mode7` | Rotation and zoom; a landscape in perspective |
 | `08-Effects` | HDMA gradient and wave, window, colour math, mosaic, brightness |
 | `09-SaveData` | Battery-backed saves, scenes |
-| `10-Platformer` | A complete small game with two levels; kinds of enemies that share one array. A good start for your own game |
+| `10-Platformer` | A complete small game: levels that scroll in all directions, slopes, lifts, doors, a cave, a camera and transitions of its own. A good start for your own game |
 | `11-Fonts` | Your own font from a picture, text in several colours, large moving letters |
 | `12-SpcMusic` | A player for `.spc` files; add your own to its `music` folder |
-| `13-Tiles` | Tiles on the text layer: hearts, a bar, icons, a frame around a message |
 
 ## A new game
 
@@ -93,11 +92,11 @@ Add assets in the project file:
 
 ```xml
 <SnesBackground Include="assets/sky.png" Colors="16" Palette="1" />
-<SnesSprite Include="assets/player.png" Size="16" />
+<SnesTiles Include="assets/player.png" Size="16" />
 <SnesMusic Include="assets/song.it" />
 <SnesMusic Include="music/*.spc" />
 <SnesFont Include="assets/letters.png" />
-<SnesTiles Include="assets/hud.png" />
+<SnesTiles Include="assets/hud.png" Size="8" Colors="4" />
 ```
 
 They appear as `Assets.Sky`, `Assets.Player`, `Assets.Song` and so on.
@@ -105,12 +104,11 @@ They appear as `Assets.Sky`, `Assets.Player`, `Assets.Song` and so on.
 | Item | File | Options |
 |---|---|---|
 | `SnesBackground` | PNG up to 512x512. 15 colours per 8x8 tile, several palettes if needed | `Colors` 4, 16, 256; `Palette` 0-7; `Priority` |
-| `SnesSprite` | PNG with a grid of frames, 15 colours. Also used for level tiles | `Size` 8, 16, 32, 64 |
+| `SnesTiles` | PNG with a grid of square tiles: frames of sprites, tiles of a level, hearts and frames. 15 colours, up to 16 KB. With `Colors="4"` for the text layer: `Size="8"`, up to 256x256 pixels, 160 different tiles, 3 colours per tile, 9 in the picture | `Size` 8, 16, 32, 64; `Colors` 16, 4; `Palette` 1-3 (only for `Colors="4"`) |
 | `SnesMode7` | PNG up to 1024x1024, 256 different 8x8 tiles | |
 | `SnesMusic` | Impulse Tracker `.it`, up to 8 channels, with instruments; about 58 KB with all effects | |
 | `SnesMusic` | `.spc` file, see below | |
 | `SnesFont` | PNG with 128x48 pixels: 16x6 characters of 8x8 in ASCII order from the space on, 3 colours | |
-| `SnesTiles` | PNG up to 256x256 with tiles of 8x8 for the text layer, 160 different ones. 3 colours per tile, 9 in the picture | `Palette` 1-3 |
 | `SnesSound` | `.wav`, up to 15 short effects | |
 | `SnesBinary` | Any file, up to 32 KB | |
 
@@ -118,10 +116,10 @@ Properties: `SnesTitle`, `SnesSramKilobytes`, `SnesRegion` (`NTSC`, `PAL`, `JAPA
 
 ### Hearts, bars and frames
 
-`Text` and `TileSet` draw on the same grid of 32x28 cells with 8x8 pixels:
+`Text` and `TextTiles` draw on the same grid of 32x28 cells with 8x8 pixels:
 
 ```csharp
-static TileSet icons;
+static TextTiles icons;
 
 icons.Load(Assets.Hud);                                 // in Start, after Screen.Start
 for (byte i = 0; i < 3; i++)
@@ -135,10 +133,12 @@ Tiles are numbered line by line from the top left of the picture. They stay on t
 
 | To show | use |
 |---|---|
-| Hearts, bars, icons, windows at a fixed place | `TileSet` with a `SnesTiles` picture |
-| Things that move freely | `SpriteSet` with a `SnesSprite` picture |
-| The level, with 16x16 tiles | `Tilemap` with a `SnesSprite` picture; `Tilemap.SetTileAt` changes a tile |
-| A whole picture | `Backgrounds.Load` with a `SnesBackground` picture |
+| Hearts, bars, icons, windows at a fixed place | `TextTiles`. Tiles with `Size="8" Colors="4"` |
+| Things that move freely | `SpriteTiles`. Tiles of any size with 16 colours |
+| The level | `Tilemap`. Tiles with `Size="16"`; `SetTile` changes a tile |
+| A whole picture | `Backgrounds.Load` with a `SnesBackground` item |
+
+The first three use `SnesTiles`. A sprite has no picture of its own: it shows one of the tiles, and `hero.Draw(x, y, frame)` chooses which. `Colors` is there because the console has fewer colours on the text layer. If an asset does not fit, the editor says what to change.
 
 ### Music from .spc files
 
@@ -158,15 +158,70 @@ Related files that are something else: `.brr` is a single instrument and `.txt` 
 | | |
 |---|---|
 | `Screen.Start(layers, backdrop)` | Mode 1 with text and sprites, ready for pictures |
-| `SpriteSet` | `hero.Load(Assets.Hero)` finds free memory and a palette, `hero.Draw(x, y, frame, flipX)` needs no tile numbers |
+| `SpriteTiles` | `hero.Load(Assets.Hero)` finds free memory and a palette, `hero.Draw(x, y, frame, flipX)` needs no tile numbers |
 | `Game.Cycle(4, 8)`, `Game.Every(60)`, `Game.Restart()` | Simple animations, regular events, the same scene again |
 | `Pad.Horizontal()`, `Pad.VerticalPressed()` | The D-pad as -1, 0 or 1 |
-| `speed.MoveTowards(0, 2)`, `volume.Change(-1, 0, 127)`, `menu.Rotate(1, count)` | Extension methods for variables with limits |
+| `speed.MoveTowards(0, 2)`, `x.Limit(0, 240)`, `y.Approach(target, 3)`, `volume.Change(-1, 0, 127)`, `menu.Rotate(1, count)` | Extension methods for variables that change step by step |
 | `Countdown` | A timer: `Start(180)`, then `if (timer.Tick())` |
 | `SaveFile.Read(out save)`, `SaveFile.Write(save)` | Saves with a checksum; recognizes an empty cartridge |
-| `Body.Place`, `Fall`, `PixelX` | Physics without shifting numbers |
+| `Body` | A box with a position in pixels and a speed in 1/16 pixels: `Place`, `Move`, `Overlaps` |
+| `VramQueue` | Changes pictures and colours in video memory while the game runs |
 | `Text.Center`, `ClearRow`, `SetColors`, `UseStyle` | Text layout and colours |
 | `Effects.Landscape(horizon)` | Mode 7 in perspective |
+
+### Levels, collisions, cameras, transitions
+
+The engine has parts, not rules. It does not know what a coin is, how the camera behaves, or how a scene ends: that is code of your game. `Examples/10-Platformer` has one way to do each of these, in a file of its own that you can change.
+
+**The map** scrolls to any position. It can have 512 columns and any number of rows, one byte each, and there can be one on BG1 and another one on BG2.
+
+```csharp
+static byte[] cells = new byte[128 * 42];   // tile numbers; fill them from a file, or calculate them
+static Tilemap map;
+
+map.Start(Layer.Bg1, Assets.Tiles, cells, columns: 128, rows: 42, palette: 2);
+map.Shapes = shapes;                        // for collisions: one TileShape for each tile number
+map.Show(0, 0);                             // in Start, while the screen is off
+
+map.ScrollTo(cameraX, cameraY);             // in Update
+if (map.TileAt(x, y) == Coin) map.SetTile(x, y, Air);
+```
+
+`map.Styles` gives tile numbers a palette of their own, mirrors them or puts them in front of the sprites.
+
+**Collisions** look at the shape of a tile: solid, a platform that is open from below, slopes of 45 degrees, and gentle ones. For other slopes, put your own heights into `map.Heights`.
+
+```csharp
+body.SpeedY.MoveTowards(96, 4);             // gravity
+map.Move(ref body);                         // stops at walls, floors and ceilings, and walks on slopes
+if (body.OnGround) body.SpeedY = 0;         // what a contact means is up to you: stop, bounce, slide, break the block
+```
+
+`Move` is a short method made of public ones. To build something else, use them directly:
+
+| | |
+|---|---|
+| `map.MoveX(ref body, pixels)`, `map.MoveY(ref body, pixels)` | One direction. For lifts, wind, being pushed |
+| `body.StepX()`, `body.StepY()` | The whole pixels of the speed in this frame |
+| `map.FloorBelow(x, y, distance)` | Looks down for a floor: shadows, enemies that notice an edge |
+| `map.IsSolid(x, y)`, `map.ShapeAt(x, y)`, `map.SlopeAt(x, y)` | Single points: bullets, sight |
+| `a.Overlaps(b)`, `a.Overlaps(x, y, width, height)` | Bodies with each other, or with the area of a door, a sign, a sword |
+
+All of `TileCollision` are extension methods. Write your own in the same way and they look like a part of the engine.
+
+**A camera** is two numbers that you calculate. `x.Limit(heroX - 140, heroX - 100)` leaves the hero some space, `x.Approach(target, 3)` follows softly, and another `Limit` stops at the end of the level. See `Camera.cs`.
+
+**A transition** is a method that takes some frames. `Game.Leave` runs before the next scene loads, and `Game.Enter` when its first frame is ready. They fade until you assign something else; `null` switches at once.
+
+```csharp
+Game.Leave = () => {
+    for (byte size = 0; size < 16; size++) { Video.Mosaic(size, Layers.Bg1 | Layers.Bg2); Game.Hold(); }
+};
+```
+
+`Game.Hold()` shows the same picture for another frame. For a circle there is `Effects.Spotlight` with `Window.BlackOutside`, see `Transitions.cs`. If `Game.Run` itself does not fit, write your own loop with `Game.NextFrame()`.
+
+**Animated tiles**, or a hero with more pictures than fit into video memory: `VramQueue.Copy(Assets.Water.Tiles + offset, address, bytes)`. About 2 KB fit into a frame; what does not fit waits for the next one.
 
 ### Debugging
 
@@ -199,7 +254,7 @@ There is no .NET on the console: no garbage collector, no heap, 108 KB of RAM fo
 
 Only what the game uses: methods and fields that nothing reaches from `Main`, unused assets and unused parts of the SDK stay out. So does code that can never run, for example behind `const bool Cheats = false;`, with everything that only this code needs.
 
-Small properties cost nothing in Release builds: `body.PixelX` is written in place of the call if the property is one short expression (`=>`) without method calls. Methods are always called, and so are all properties in Debug builds, where you can step into them. So measure the speed of a game with `dotnet run -c Release`.
+Small properties cost nothing in Release builds: `body.CenterX` is written in place of the call if the property is one short expression (`=>`) without method calls. Methods are always called, and so are all properties in Debug builds, where you can step into them. So measure the speed of a game with `dotnet run -c Release`.
 
 `dotnet build -c Release` also leaves out `#if DEBUG` code, local variables that are never read, and the file for the debugger. Otherwise both configurations make the same code: short methods are not inlined, and a field that only gets values stays (the compiler warns about private ones, CS0414). Both write `bin/<name>.sfc`, so the last build wins.
 
@@ -262,7 +317,7 @@ All of [PVSnesLib](https://github.com/alekmaul/pvsneslib) can be reached this wa
 | | |
 |---|---|
 | `Snes.Runtime` | `Snes.dll`: the hardware API that the editor sees |
-| `Snes.Engine` | The engine, in the same C# as the games: scenes, sprites, levels, physics, effects, audio |
+| `Snes.Engine` | The engine, in the same C# as the games: sprites, text, maps, collisions, effects, audio, and a main loop |
 | `Snes.Roslyn` | Source generator (C# to C, `Assets` class) and analyzer |
 | `Snes.Build` | `snesc`: converts assets, builds ROMs, starts the emulator |
 | `Snes.Sdk` | Packs all of this and the toolchain into the NuGet package |

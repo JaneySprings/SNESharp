@@ -34,12 +34,12 @@ Pictures, music and sounds go into the project file and appear in C# as `Assets.
 
 ```xml
 <ItemGroup>
-  <SnesSprite Include="player.png" Size="16" />
+  <SnesTiles Include="player.png" Size="16" />
   <SnesBackground Include="sky.png" Colors="16" Palette="1" />
   <SnesMusic Include="song.it" />
   <SnesMusic Include="music/*.spc" />
   <SnesFont Include="letters.png" />
-  <SnesTiles Include="hearts.png" />
+  <SnesTiles Include="hearts.png" Size="8" Colors="4" />
   <SnesSound Include="jump.wav" />
 </ItemGroup>
 ```

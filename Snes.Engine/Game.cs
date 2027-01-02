@@ -24,6 +24,10 @@ public static class VramLayout {
 }
 
 /// <summary>The main loop and scene switching.</summary>
+/// <remarks>
+/// <see cref="Run"/> is made of the other public methods of the SDK. If a game needs another order, write a loop of your
+/// own: <c>while (true) { Update(); Game.NextFrame(); }</c>
+/// </remarks>
 /// <example>
 /// A scene is a pair of static methods: one that loads it while the screen is off, one that runs 60 times per second.
 /// <code>
@@ -34,6 +38,18 @@ public static class VramLayout {
 public static class Game {
     /// <summary>Frames since the current scene started.</summary>
     public static ushort Frame;
+
+    /// <summary>
+    /// Hides the old scene before the next one loads. At first it fades to black. Assign a method of your own, or
+    /// <c>null</c> for a hard cut. It may take as many frames as it likes, see <see cref="Hold"/>.
+    /// </summary>
+    public static Action Leave = FadeOut;
+
+    /// <summary>
+    /// Shows a scene whose first frame is ready. The screen is still off: call <see cref="Video.ScreenOn"/> or
+    /// <see cref="Video.FadeIn"/>. At first it fades in. With <c>null</c>, the scene is there at once.
+    /// </summary>
+    public static Action Enter = FadeIn;
 
     private static Action currentStart;
     private static Action update;
@@ -49,21 +65,16 @@ public static class Game {
         Load(start, onUpdate);
         while (true) {
             update();
-            Sprites.End();
-            Tilemap.End();
-            Video.WaitVBlank();
-            Video.Apply();
-            Tilemap.Flush();
-            Frame++;
+            NextFrame();
             if (nextStart != null) {
-                Video.FadeOut();
+                Leave?.Invoke();
                 Video.ScreenOff();
                 Load(nextStart, nextUpdate);
             }
         }
     }
 
-    /// <summary>Fades out and starts another scene after the current update.</summary>
+    /// <summary>Starts another scene after the current update.</summary>
     public static void SwitchTo(Action start, Action onUpdate) {
         nextStart = start;
         nextUpdate = onUpdate;
@@ -71,6 +82,23 @@ public static class Game {
 
     /// <summary>Starts the current scene again.</summary>
     public static void Restart() => SwitchTo(currentStart, update);
+
+    /// <summary>Ends a frame: shows the sprites that were drawn, waits for the next picture and makes all changes that wait for it.</summary>
+    public static void NextFrame() {
+        Sprites.End();
+        Hold();
+        Frame++;
+    }
+
+    /// <summary>
+    /// Waits for the next picture like <see cref="NextFrame"/>, but keeps the sprites. For effects while the game stands
+    /// still, such as transitions.
+    /// </summary>
+    public static void Hold() {
+        Video.WaitVBlank();
+        Video.Apply();
+        VramQueue.Flush();
+    }
 
     /// <summary>
     /// Counts from 0 to <paramref name="count"/> - 1 and starts again, for simple animations:
@@ -81,19 +109,12 @@ public static class Game {
     /// <summary>True once in every so many frames.</summary>
     public static bool Every(int frames) => Frame % (ushort)frames == 0;
 
+    private static void FadeOut() => Video.FadeOut();
+    private static void FadeIn() => Video.FadeIn();
+
     private static void Load(Action start, Action onUpdate) {
         nextStart = null;
-        Hdma.StopAll();
-        Color.Set(0, Color.Black);
-        ColorMath.Disable();
-        Window.Disable();
-        Video.Mosaic(0, Layers.None);
-        Video.ShowOnSubScreen(Layers.None);
-        Bg.Scroll(Layer.Bg1, 0, 0);
-        Bg.Scroll(Layer.Bg2, 0, 0);
-        Bg.Scroll(Layer.Bg3, 0, 0);
-        Tilemap.Unload();
-        Sprites.HideAll();
+        Screen.Reset();
         Frame = 0;
         currentStart = start;
         update = onUpdate;
@@ -101,11 +122,9 @@ public static class Game {
         // Draw the first frame before it becomes visible.
         Pad.Forget();
         update();
-        Sprites.End();
-        Tilemap.End();
-        Video.WaitVBlank();
-        Video.Apply();
-        Tilemap.Flush();
-        Video.FadeIn();
+        VramQueue.FlushAll();
+        NextFrame();
+        if (Enter == null) Video.ScreenOn();
+        else Enter();
     }
 }

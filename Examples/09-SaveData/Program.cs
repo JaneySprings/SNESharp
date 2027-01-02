@@ -17,7 +17,7 @@ static class Program {
     const byte Seconds = 5;
 
     static Progress progress;
-    static SpriteSet creatures;
+    static SpriteTiles creatures;
     static Countdown time;
     static ushort score;
     static bool newBest;

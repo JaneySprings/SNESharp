@@ -12,6 +12,6 @@
   <ItemGroup>
     <SnesBackground Include="../assets/mountains.png" Palette="1" />
     <SnesBackground Include="../assets/forest.png" Palette="2" />
-    <SnesSprite Include="../assets/hero.png" Size="16" />
+    <SnesTiles Include="../assets/hero.png" Size="16" />
   </ItemGroup>
 </Project>

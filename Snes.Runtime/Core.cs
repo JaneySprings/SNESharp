@@ -105,38 +105,42 @@ public struct Background {
     [EditorBrowsable(EditorBrowsableState.Never)] public byte Reserved;
 }
 
-/// <summary>A sheet of equally sized frames sharing one 16-colour palette. From a <c>SnesSprite</c> item.</summary>
-public struct SpriteSheet {
-    /// <summary>Tile graphics, laid out 16 tiles per row as the sprite hardware expects.</summary>
-    public RomData Tiles;
-    /// <summary>Palette, 2 bytes per colour.</summary>
-    public RomData Palette;
-    /// <summary>Size of <see cref="Tiles"/> in bytes.</summary>
-    public ushort TilesSize;
-    /// <summary>Size of <see cref="Palette"/> in bytes.</summary>
-    public ushort PaletteSize;
-    /// <summary>Width and height of a frame in pixels: 8, 16, 32 or 64.</summary>
-    public byte FrameSize;
-    /// <summary>Number of frames in the sheet.</summary>
-    public byte FrameCount;
-}
-
-/// <summary>Small pictures of 8x8 pixels for the text layer, such as hearts and frames. From a <c>SnesTiles</c> item. Draw them with a <c>TileSet</c>.</summary>
+/// <summary>
+/// A picture with a grid of square tiles. From a <c>SnesTiles</c> item. What the tiles become is decided by who loads them:
+/// the frames of sprites (<c>SpriteTiles</c>), a level (<c>Tilemap</c>), or hearts and frames between the text (<c>TextTiles</c>).
+/// </summary>
+/// <remarks>Tiles have numbers, line by line from the top left of the picture.</remarks>
 public struct TileSheet {
-    /// <summary>Tile graphics with 4 colours, without duplicates.</summary>
+    /// <summary>Tile graphics. With 16 colours: 16 tiles of 8x8 per row, as the console expects. With 4 colours: without duplicates.</summary>
     public RomData Tiles;
-    /// <summary>For each tile of the picture 2 bytes: where its graphics are, its palette and its mirroring.</summary>
-    public RomData Entries;
-    /// <summary>1 to 3 palettes of 4 colours.</summary>
+    /// <summary>Palette, 2 bytes per colour: 16 colours, or 1 to 3 times 4 colours.</summary>
     public RomData Palette;
+    /// <summary>Only with 4 colours: for each tile 2 bytes that say where its graphics are, its palette and its mirroring.</summary>
+    public RomData Entries;
     /// <summary>Size of <see cref="Tiles"/> in bytes.</summary>
     public ushort TilesSize;
     /// <summary>Size of <see cref="Palette"/> in bytes.</summary>
     public ushort PaletteSize;
-    /// <summary>First colour number that <see cref="Palette"/> is made for.</summary>
-    public byte PaletteStart;
+    /// <summary>Number of tiles in the picture.</summary>
+    public ushort Count;
+    /// <summary>Width and height of a tile in pixels: 8, 16, 32 or 64.</summary>
+    public byte Size;
     /// <summary>Width of the picture in tiles.</summary>
     public byte Columns;
+    /// <summary>Only with 4 colours: the first colour number that <see cref="Palette"/> is made for.</summary>
+    public byte PaletteStart;
+}
+
+/// <summary>
+/// Which tiles a method needs: <code>static void Load([TileFormat(colors: 16)] in TileSheet tiles)</code>
+/// Another asset is an error while you type. The assets have this attribute as well.
+/// </summary>
+[AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Field)]
+public sealed class TileFormatAttribute(int colors, int size = 0) : Attribute {
+    /// <summary>4 or 16.</summary>
+    public int Colors { get; } = colors;
+    /// <summary>Width and height in pixels, or 0 if all sizes are possible.</summary>
+    public int Size { get; } = size;
 }
 
 /// <summary>96 characters of 8x8 pixels for <c>Text.Start</c>. From a <c>SnesFont</c> item.</summary>

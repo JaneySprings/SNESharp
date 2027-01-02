@@ -10,7 +10,7 @@ using Snes;
 namespace Controls;
 
 static class Program {
-    static SpriteSet hero;
+    static SpriteTiles hero;
     static short x = 120, y = 150;
     static bool facingLeft;
     static ushort presses, releases;

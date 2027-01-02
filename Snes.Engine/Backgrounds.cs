@@ -27,6 +27,7 @@ public static class Backgrounds {
         Vram.CopyPalette(picture.Palette, (ushort)(picture.PaletteStart + firstColor), picture.PaletteSize);
         Bg.SetTiles(layer, tilesAt);
         Bg.SetMap(layer, mapAt, picture.MapShape);
+        Bg.UseLargeTiles(layer, false);
     }
 }
 
@@ -89,7 +90,7 @@ public static class Text {
     /// <summary>Writes a plain text in the middle of a row.</summary>
     [Native("rt_text_center")] public static extern void Center(int row, string text);
 
-    /// <summary>Uploads tiles behind the font, see <see cref="TileSet.Load"/>. Returns the number of the first one.</summary>
+    /// <summary>Uploads tiles behind the font, see <see cref="TextTiles.Load"/>. Returns the number of the first one.</summary>
     internal static ushort Place(in TileSheet sheet) {
         ushort first = freeTile;
         Vram.Copy(sheet.Tiles, (ushort)(VramLayout.Font + (first << 3)), sheet.TilesSize);
@@ -112,11 +113,11 @@ public static class Text {
 /// of 8x8 pixels, and like text they stay until something else is drawn there. So they cost no sprites and no time.
 /// </summary>
 /// <example><code>
-/// static TileSet icons;
+/// static TextTiles icons;
 /// // while the scene starts:  icons.Load(Assets.Icons);
 /// // after a change:          icons.Draw(2, 1, tile);
 /// </code></example>
-public struct TileSet {
+public struct TextTiles {
     /// <summary>Number of the first tile in video memory.</summary>
     public ushort FirstTile;
     /// <summary>Width of the picture in tiles.</summary>
@@ -125,11 +126,11 @@ public struct TileSet {
 
     /// <summary>
     /// Uploads the tiles behind the font, and their colours. The screen must be off. Call it after <see cref="Screen.Start"/>
-    /// or <see cref="Text.Start(Layer, bool)"/>. All sets of a scene together can have 160 tiles. The layer must have 4
+    /// or <see cref="Text.Start(Layer, bool)"/>. All pictures of a scene together can have 160 tiles. The layer must have 4
     /// colours, like BG3 in mode 1.
     /// </summary>
-    /// <param name="sheet">A <c>SnesTiles</c> asset. Its colours replace text styles, from number 1 on: one style for every 3 colours.</param>
-    public void Load(in TileSheet sheet) {
+    /// <param name="sheet">A <c>SnesTiles</c> asset with <c>Size="8" Colors="4"</c>. Its colours replace text styles, from number 1 on: one style for every 3 colours.</param>
+    public void Load([TileFormat(colors: 4, size: 8)] in TileSheet sheet) {
         FirstTile = Text.Place(sheet);
         Columns = sheet.Columns;
         entries = sheet.Entries;
@@ -181,6 +182,24 @@ public struct TileSet {
 
 /// <summary>The usual setup of a game screen.</summary>
 public static class Screen {
+    /// <summary>
+    /// Ends all effects, hides all sprites and scrolls all layers back. <see cref="Game.Run"/> does this before each scene.
+    /// The screen must be off.
+    /// </summary>
+    public static void Reset() {
+        Hdma.StopAll();
+        VramQueue.Clear();
+        Color.Set(0, Color.Black);
+        ColorMath.Disable();
+        Window.Disable();
+        Video.Mosaic(0, Layers.None);
+        Video.ShowOnSubScreen(Layers.None);
+        Bg.Scroll(Layer.Bg1, 0, 0);
+        Bg.Scroll(Layer.Bg2, 0, 0);
+        Bg.Scroll(Layer.Bg3, 0, 0);
+        Sprites.HideAll();
+    }
+
     /// <summary>
     /// Prepares mode 1 with text on BG3 (in front of everything), sprites of 16x16 and 32x32 pixels, and room for two
     /// pictures on BG1 and BG2. Call it first in a scene, then load pictures and sprites.

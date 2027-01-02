@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Operations;
 namespace Snes.Roslyn;
 
 /// <summary>
-/// Writes small properties like <c>PixelX => (short)(X >> 4)</c> in place of their call. The C compiler never does that, and a
+/// Writes small properties like <c>Right => (short)(X + Width)</c> in place of their call. The C compiler never does that, and a
 /// call costs more than such a property itself. Not with debug information: there, one can step into every property.
 /// </summary>
 internal sealed partial class Translator {

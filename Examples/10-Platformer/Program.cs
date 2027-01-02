@@ -1,14 +1,20 @@
-// A complete small game: title, two scrolling levels, enemies, coins, lives, music.
-// D-pad walks, Y runs, B jumps, Start pauses.
+// A complete small game: title, two levels that scroll in all directions, slopes, lifts, doors, enemies, coins, music.
+// D-pad walks, Y runs, B jumps, Up opens doors, Start pauses.
 //
-//   Program.cs   the scenes: title and play
-//   Level.cs     tiles, and loading a level
-//   Player.cs    the hero
-//   Enemy.cs     one enemy of any kind
-//   Enemies.cs   all enemies: one array that the kinds of enemies share
-//   Slimes.cs    the behaviour of one kind
-//   Bats.cs      the behaviour of another kind
-//   Hud.cs       coins and lives
+// The rules of the game are all here. The engine only has the parts that they are made of, so everything can be changed.
+//
+//   Program.cs      the scenes: title and play
+//   Level.cs        what the tiles mean, and loading a level
+//   Camera.cs       which part of the level is visible
+//   Player.cs       the hero
+//   Enemy.cs        one enemy of any kind
+//   Enemies.cs      all enemies: one array that the kinds of enemies share
+//   Slimes.cs       the behaviour of one kind
+//   Bats.cs         the behaviour of another kind
+//   Lifts.cs        platforms that move
+//   Doors.cs        doors, and what happens behind them
+//   Transitions.cs  the circle between two scenes
+//   Hud.cs          coins, lives, and the text of signs
 
 using Snes;
 
@@ -17,6 +23,8 @@ namespace Platformer;
 static class Program {
     static void Main() {
         Audio.Start();
+        Game.Leave = Transitions.Close;
+        Game.Enter = Transitions.Open;
         Game.Run(Title.Start, Title.Update);
     }
 }
@@ -26,14 +34,25 @@ static class Scenery {
     public static void Load(Layers layers) {
         Screen.Start(layers);
         Backgrounds.Load(Layer.Bg2, Assets.Mountains);
-        Player.Sheet.Load(Assets.Hero);
-        Effects.Gradient(Color.Rgb(8, 14, 28), Color.Rgb(26, 28, 31)); // the sky
+        Player.Tiles.Load(Assets.Hero);
+    }
+
+    /// <summary>The colours behind everything. A cave is dark and has no mountains.</summary>
+    public static void Sky(bool cave) {
+        if (cave) Effects.Gradient(Color.Rgb(2, 2, 5), Color.Rgb(7, 7, 12));
+        else Effects.Gradient(Color.Rgb(8, 14, 28), Color.Rgb(26, 28, 31));
+        Video.Show(cave ? Layers.Bg1 | Layers.Bg3 | Layers.Sprites : Layers.Bg1 | Layers.Bg2 | Layers.Bg3 | Layers.Sprites);
     }
 }
 
 static class Title {
     public static void Start() {
         Scenery.Load(Layers.Bg2 | Layers.Bg3 | Layers.Sprites);
+        Effects.Gradient(Color.Rgb(8, 14, 28), Color.Rgb(26, 28, 31)); // the sky
+        // The hero is here without a level. The circle of the transition needs his position.
+        Player.Place(120, 100);
+        Camera.X = 0;
+        Camera.Y = 0;
         Text.Draw(8, 8, "SLIME MEADOWS");
         Text.Draw(8, 18, "PRESS START");
         Audio.PlayMusic(Assets.Starlight);
@@ -41,7 +60,7 @@ static class Title {
 
     public static void Update() {
         Bg.Scroll(Layer.Bg2, Game.Frame >> 1);
-        Player.Sheet.Draw(120, 100, 1 + Game.Cycle(2, 8));
+        Player.Tiles.Draw(Player.Body.X - 2, Player.Body.Y, 1 + Game.Cycle(2, 8));
         if (Pad.Pressed(Key.Start)) {
             Audio.Play(Assets.Select);
             Hud.Reset();
@@ -59,8 +78,10 @@ static class Play {
     public static void Start() {
         Scenery.Load(Layers.Bg1 | Layers.Bg2 | Layers.Bg3 | Layers.Sprites);
         Hud.Load();
-        Enemies.LoadSheets();
-        Level.Load(); // also places the player and the enemies
+        Enemies.LoadTiles();
+        Lifts.Tiles.Load(Assets.Lift);
+        Level.Load(); // also places the player, the enemies, the lifts and the doors
+        Camera.Jump();
         end.Stop();
         won = false;
         paused = false;
@@ -75,13 +96,11 @@ static class Play {
         }
         if (!paused) {
             if (!won) Player.Update();
+            Lifts.Update(); // after the hero, whom they carry
             Enemies.Update();
-            Tilemap.Follow(Player.Body.PixelX + 8);
-            Bg.Scroll(Layer.Bg2, Tilemap.CameraX >> 2); // the mountains are far away and move slower
+            Camera.Update();
         }
-        // Sprites are drawn in every frame, also during the pause.
-        Player.Draw();
-        Enemies.Draw();
+        Draw();
         Audio.Update();
 
         if (!end.Tick()) return;
@@ -91,6 +110,13 @@ static class Play {
         }
         else if (won || Hud.Lives == 0) Game.SwitchTo(Title.Start, Title.Update);
         else Game.Restart();
+    }
+
+    /// <summary>Sprites are drawn in every frame, also during the pause.</summary>
+    public static void Draw() {
+        Player.Draw();
+        Enemies.Draw();
+        Lifts.Draw();
     }
 
     public static void Win() {

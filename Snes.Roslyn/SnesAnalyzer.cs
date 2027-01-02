@@ -11,7 +11,7 @@ namespace Snes.Roslyn;
 public sealed class SnesAnalyzer : DiagnosticAnalyzer {
     /// <inheritdoc/>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(
-        Rules.NotSupported, Rules.NoNative, Rules.TypeNotSupported, Rules.ConstantTooLarge, Rules.ArrayProblem, Rules.RomWrite, Rules.StructUsage, Rules.NoMain);
+        Rules.NotSupported, Rules.NoNative, Rules.TypeNotSupported, Rules.ConstantTooLarge, Rules.ArrayProblem, Rules.RomWrite, Rules.StructUsage, Rules.NoMain, Rules.WrongTiles);
 
     /// <inheritdoc/>
     public override void Initialize(AnalysisContext context) {

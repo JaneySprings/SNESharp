@@ -11,6 +11,6 @@
 
   <ItemGroup>
     <SnesMode7 Include="../assets/world.png" />
-    <SnesSprite Include="../assets/ship.png" Size="32" />
+    <SnesTiles Include="../assets/ship.png" Size="32" />
   </ItemGroup>
 </Project>

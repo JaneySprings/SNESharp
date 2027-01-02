@@ -24,4 +24,6 @@ internal static class Rules {
         "{0}");
     public static readonly DiagnosticDescriptor NoMain = Make("SNES008", "No entry point",
         "A SNES game needs top-level statements or a 'static void Main()' that returns nothing");
+    public static readonly DiagnosticDescriptor WrongTiles = Make("SNES009", "Tiles in the wrong format",
+        "'{0}' has tiles of {1}, but '{2}' needs {3}. Change {4} of its SnesTiles item in the project file.");
 }

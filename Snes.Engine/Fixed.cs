@@ -2,8 +2,8 @@
 namespace Snes;
 
 /// <summary>
-/// Fixed point helpers. Positions and speeds in the engine count 1/16 pixels ("12.4"), so a speed of 24 is 1.5 pixels
-/// per frame and positions reach 2047 pixels.
+/// Fixed point helpers: numbers that count 1/16 pixels. A speed of 24 is 1.5 pixels per frame. A position in this format
+/// reaches 2047 pixels; <see cref="Body"/> has a larger range.
 /// </summary>
 public static class Fixed {
     /// <summary>One pixel.</summary>

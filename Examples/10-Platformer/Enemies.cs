@@ -22,9 +22,9 @@ static class Enemies {
     public static void Clear() => used = 0;
 
     /// <summary>Copies the pictures to video memory. That memory starts empty in every scene.</summary>
-    public static void LoadSheets() {
-        Slimes.Sheet.Load(Assets.Creatures);
-        Bats.Sheet.Load(Assets.Bat);
+    public static void LoadTiles() {
+        Slimes.Tiles.Load(Assets.Creatures);
+        Bats.Tiles.Load(Assets.Bat);
     }
 
     /// <summary>Puts an enemy into the first free place.</summary>

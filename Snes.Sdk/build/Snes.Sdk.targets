@@ -40,12 +40,11 @@
 
   <ItemGroup>
     <_SnesAsset Include="@(SnesBackground)" SnesKind="Background" SnesName="%(Name)" SnesInfo="%(Colors) colours, palette %(Palette)" SnesOptions="Colors=%(Colors),Palette=%(Palette),Priority=%(Priority)" />
-    <_SnesAsset Include="@(SnesSprite)" SnesKind="Sprite" SnesName="%(Name)" SnesInfo="%(Size)x%(Size) frames" SnesOptions="Size=%(Size)" />
+    <_SnesAsset Include="@(SnesTiles)" SnesKind="Tiles" SnesName="%(Name)" SnesInfo="%(Size)x%(Size) pixels, %(Colors) colours" SnesOptions="Size=%(Size),Colors=%(Colors),Palette=%(Palette)" />
     <_SnesAsset Include="@(SnesMode7)" SnesKind="Mode7" SnesName="%(Name)" />
     <_SnesAsset Include="@(SnesMusic)" SnesKind="Music" SnesName="%(Name)" />
     <_SnesAsset Include="@(SnesSound)" SnesKind="Sound" SnesName="%(Name)" />
     <_SnesAsset Include="@(SnesFont)" SnesKind="Font" SnesName="%(Name)" />
-    <_SnesAsset Include="@(SnesTiles)" SnesKind="Tiles" SnesName="%(Name)" SnesInfo="from text style %(Palette)" SnesOptions="Palette=%(Palette)" />
     <_SnesAsset Include="@(SnesBinary)" SnesKind="Binary" SnesName="%(Name)" />
   </ItemGroup>
 
@@ -115,7 +114,7 @@
 
   <!-- C# assembly (with the C program inside) + assets -> ROM -->
   <Target Name="SnesBuildRom" AfterTargets="Build" Condition="'$(SnesGame)' == 'true'" DependsOnTargets="SnesListAssets"
-          Inputs="@(IntermediateAssembly);@(_SnesAsset);@(SnesNative);$(MSBuildAllProjects);$(IntermediateOutputPath)snes-assets.txt;$(BaseIntermediateOutputPath)snes-configuration.txt;$(IntermediateOutputPath)snes-sdk.txt;$(SnesSdk)tools/snesc.dll;$(SnesSdk)native/snes_rt.c;$(SnesSdk)native/snes_rt.h;$(SnesSdk)native/snes_spc.asm;$(SnesSdk)native/snes_sprite.asm"
+          Inputs="@(IntermediateAssembly);@(_SnesAsset);@(SnesNative);$(MSBuildAllProjects);$(IntermediateOutputPath)snes-assets.txt;$(BaseIntermediateOutputPath)snes-configuration.txt;$(IntermediateOutputPath)snes-sdk.txt;$(SnesSdk)tools/snesc.dll;$(SnesSdk)native/snes_rt.c;$(SnesSdk)native/snes_rt.h;$(SnesSdk)native/snes_spc.asm;$(SnesSdk)native/snes_sprite.asm;$(SnesSdk)native/snes_tiles.asm;$(SnesSdk)native/snes_upload.asm"
           Outputs="$(SnesRom);$(_SnesDebugFile)">
     <Exec Command="&quot;$(_SnesDotnet)&quot; &quot;$(SnesSdk)tools/snesc.dll&quot; rom --assembly &quot;@(IntermediateAssembly->'%(FullPath)')&quot; --assets &quot;$(MSBuildProjectDirectory)/$(IntermediateOutputPath)snes-assets.txt&quot; --work &quot;$(MSBuildProjectDirectory)/$(IntermediateOutputPath)snes&quot; --out &quot;$(SnesRom)&quot; --title &quot;$(SnesTitle)&quot; --sram $(SnesSramKilobytes) --region $(SnesRegion) --native &quot;@(SnesNative->'%(FullPath)', ';')&quot;" IgnoreExitCode="true">
       <Output TaskParameter="ExitCode" PropertyName="_SnesExitCode" />

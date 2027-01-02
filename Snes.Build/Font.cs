@@ -11,14 +11,14 @@ internal static class Font {
         return (Tiles(sheet, 4), Tiles(sheet, 16), sheet.Palette[..8]);
     }
 
-    private static Graphics.SpriteData Load(string file) {
+    private static Graphics.TileData Load(string file) {
         var picture = Picture.Load(file);
         if (picture.Width != 128 || picture.Height != 48) throw new BuildError($"a font must have 128x48 pixels (16x6 characters of 8x8), but this picture has {picture.Width}x{picture.Height}", file);
-        var sheet = Graphics.Sprite(file, 8, brightestFirst: true);
+        var sheet = Graphics.Tiles(file, 8, brightestFirst: true);
         // Sprite tiles have 32 bytes: bits 0 and 1 of the colours, then bits 2 and 3.
         if (sheet.Tiles.Chunk(32).Any(t => t.AsSpan(16).ContainsAnyExcept((byte)0))) throw new BuildError("a font can have 3 colours and transparency", file);
         return sheet;
     }
 
-    private static byte[] Tiles(Graphics.SpriteData sheet, int colors) => [.. sheet.Tiles.Chunk(32).Take(96).SelectMany(t => colors == 4 ? t[..16] : t)];
+    private static byte[] Tiles(Graphics.TileData sheet, int colors) => [.. sheet.Tiles.Chunk(32).Take(96).SelectMany(t => colors == 4 ? t[..16] : t)];
 }

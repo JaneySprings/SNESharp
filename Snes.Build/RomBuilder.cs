@@ -50,8 +50,8 @@ internal static partial class RomBuilder {
         debug = list < 0 ? null : new DebugBuilder();
         if (debug != null) source = debug.Prepare(source[..list], source[(list + marker.Length)..]);
         File.WriteAllText(Path.Combine(work, "game.c"), source);
-        foreach (var file in (string[])["snes_rt.c", "snes_rt.h", "snes_spc.asm", "snes_sprite.asm"]) File.Copy(Path.Combine(Paths.Native, file), Path.Combine(work, file), overwrite: true);
-        var objects = new List<string> { "game.obj", "snes_rt.obj", "snes_spc.obj", "snes_sprite.obj", "assets.obj" };
+        foreach (var file in (string[])["snes_rt.c", "snes_rt.h", "snes_spc.asm", "snes_sprite.asm", "snes_tiles.asm", "snes_upload.asm"]) File.Copy(Path.Combine(Paths.Native, file), Path.Combine(work, file), overwrite: true);
+        var objects = new List<string> { "game.obj", "snes_rt.obj", "snes_spc.obj", "snes_sprite.obj", "snes_tiles.obj", "snes_upload.obj", "assets.obj" };
         if (debug != null) {
             File.WriteAllText(Path.Combine(work, "layout.c"), debug.LayoutSource(source));
             debug.ReadLayout(File.ReadAllText(CompileToAssembly(work, "layout")));
@@ -59,6 +59,8 @@ internal static partial class RomBuilder {
         CompileC(work, "snes_rt");
         Assemble(work, "snes_spc");
         Assemble(work, "snes_sprite");
+        Assemble(work, "snes_tiles");
+        Assemble(work, "snes_upload");
         foreach (var extra in options.Get("native").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) {
             var name = "native_" + Path.GetFileNameWithoutExtension(extra);
             File.Copy(extra, Path.Combine(work, name + Path.GetExtension(extra)), overwrite: true);
@@ -119,11 +121,13 @@ internal static partial class RomBuilder {
                         Console.WriteLine($"{a.File} : warning SNES103: {b.TileCount} different tiles need {(b.Tiles.Length + 1023) / 1024} KB, but Backgrounds.Load has 16 KB for each layer. Repeat more 8x8 tiles, or choose addresses with Backgrounds.LoadAt.");
                     break;
                 }
-                case "Sprite": {
-                    var s = Graphics.Sprite(a.File, a.Number("Size", 16));
-                    Data("tiles", s.Tiles); Data("palette", s.Palette);
-                    Record(Pointer("tiles"), Pointer("palette"), $".dw {s.Tiles.Length}, {s.Palette.Length}", $".db {s.FrameSize}, {s.FrameCount}");
-                    Log($"{s.FrameCount} frames of {s.FrameSize}x{s.FrameSize}", s.Tiles.Length);
+                case "Tiles": {
+                    var t = Graphics.Tiles(a.File, a.Number("Size", 16), a.Number("Colors", 16), a.Get("Palette", "") == "" ? null : a.Number("Palette", 1));
+                    Data("tiles", t.Tiles); Data("palette", t.Palette);
+                    if (t.Entries.Length > 0) Data("entries", t.Entries);
+                    Record(Pointer("tiles"), Pointer("palette"), t.Entries.Length > 0 ? Pointer("entries") : ".dw 0, 0",
+                        $".dw {t.Tiles.Length}, {t.Palette.Length}, {t.Count}", $".db {t.Size}, {t.Columns}, {t.PaletteStart}");
+                    Log($"{t.Count} tiles of {t.Size}x{t.Size}" + (t.Entries.Length > 0 ? $", {t.Palette.Length / 8} palettes of 3 colours" : ""), t.Tiles.Length);
                     break;
                 }
                 case "Mode7": {
@@ -138,13 +142,6 @@ internal static partial class RomBuilder {
                     Data("tiles4", f.Tiles4); Data("tiles16", f.Tiles16); Data("palette", f.Palette);
                     Record(Pointer("tiles4"), Pointer("tiles16"), Pointer("palette"));
                     Log("96 characters");
-                    break;
-                }
-                case "Tiles": {
-                    var t = Graphics.Tiles(a.File, a.Number("Palette", 1));
-                    Data("tiles", t.Tiles); Data("entries", t.Entries); Data("palette", t.Palette);
-                    Record(Pointer("tiles"), Pointer("entries"), Pointer("palette"), $".dw {t.Tiles.Length}, {t.Palette.Length}", $".db {t.PaletteStart}, {t.Columns}");
-                    Log($"{t.Entries.Length / 2} tiles, {t.Palette.Length / 8} palettes of 3 colours", t.Tiles.Length);
                     break;
                 }
                 case "Binary": {

@@ -12,6 +12,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <SnesSprite Include="../assets/creatures.png" Size="16" />
+    <SnesTiles Include="../assets/creatures.png" Size="16" />
   </ItemGroup>
 </Project>

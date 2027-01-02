@@ -62,7 +62,7 @@
             "id": "example",
             "type": "pickString",
             "description": "Example",
-            "options": ["01-HelloWorld", "02-Controls", "03-Backgrounds", "04-VideoModes", "05-Sprites", "06-Audio", "07-Mode7", "08-Effects", "09-SaveData", "10-Platformer", "11-Fonts", "12-SpcMusic"]
+            "options": ["01-HelloWorld", "02-Controls", "03-Backgrounds", "04-VideoModes", "05-SpritesAndTiles", "06-Audio", "07-Mode7", "08-Effects", "09-SaveData", "10-Platformer", "11-Fonts", "12-SpcMusic"]
         }
     ]
 }

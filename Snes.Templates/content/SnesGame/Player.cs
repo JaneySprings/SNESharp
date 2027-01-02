@@ -4,16 +4,16 @@ namespace GameNamespace;
 
 /// <summary>The player walks in all directions and stays on the screen.</summary>
 static class Player {
-    // Positions and speeds are in 1/16 pixels, because there are no fractions: 24 is 1.5 pixels per frame.
+    // Speeds are in 1/16 pixels per frame, because there are no fractions: 24 is 1.5 pixels.
     const short Speed = 24, Acceleration = 2;
 
     public static Body Body;
-    static SpriteSet sheet;
+    static SpriteTiles tiles;
     static bool left;
 
     /// <summary>Copies the picture to video memory. Call it while a scene starts.</summary>
     public static void Load() {
-        sheet.Load(Assets.Hero);
+        tiles.Load(Assets.Hero);
         Body.Place(120, 104, width: 16, height: 16);
         left = false;
     }
@@ -24,13 +24,14 @@ static class Player {
         Body.SpeedY.MoveTowards((short)(y * Speed), Acceleration);
         if (x != 0) left = x < 0;
 
-        // In a game with levels, Physics.Move does this and stops at walls. See also Tilemap.
-        Body.X.Change(Body.SpeedX, 0, 240 << 4);
-        Body.Y.Change(Body.SpeedY, 24 << 4, 208 << 4);
+        // In a game with levels, the method Move of a Tilemap does this instead, and stops at walls and on slopes.
+        Body.Move();
+        Body.X.Limit(0, 240);
+        Body.Y.Limit(24, 208);
     }
 
     public static void Draw() {
         bool walks = Body.SpeedX != 0 || Body.SpeedY != 0;
-        sheet.Draw(Body.PixelX, Body.PixelY, walks ? 1 + Game.Cycle(2, 7) : 0, left);
+        tiles.Draw(Body.X, Body.Y, walks ? 1 + Game.Cycle(2, 7) : 0, left);
     }
 }

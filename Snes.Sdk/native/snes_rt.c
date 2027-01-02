@@ -54,11 +54,49 @@ void rt_fixed_color(u8 r, u8 g, u8 b) {
 
 void rt_window_range(u8 left, u8 right) { REG_WH0 = left; REG_WH1 = right; }
 
+/* The register for colour math also has the bits that make a part of the picture black. */
+static u8 rt_color_select, rt_black;
+
+void rt_color_math(u8 select, u8 mode) {
+    rt_color_select = select;
+    REG_CGWSEL = select | rt_black;
+    REG_CGADSUB = mode;
+}
+
+static void rt_set_black(u8 bits) {
+    rt_black = bits;
+    REG_CGWSEL = rt_color_select | bits;
+}
+
 void rt_window_mask(u8 layers, u8 select) {
     REG_W12SEL = select;
     REG_W34SEL = select;
     REG_WOBJSEL = select & 0x0F;
     REG_TMW = layers;
+    rt_set_black(0);
+}
+
+void rt_window_black(void) {
+    REG_TMW = 0;
+    REG_WOBJSEL = 0x20; /* window 1 is the colour window */
+    rt_set_black(0x40); /* black outside of it */
+}
+
+/* The register for the mode also has the tile sizes of the layers. */
+static u8 rt_bg_mode;
+
+void rt_set_mode(u8 mode, u8 options) {
+    rt_bg_mode = mode | options;
+    setMode(mode, options);
+}
+
+void rt_large_tiles(u8 layer, u8 large) {
+    u8 mode;
+    mode = rt_bg_mode & ~(0x10 << layer);
+    if (large) mode = mode | (0x10 << layer);
+    if (mode == rt_bg_mode) return;
+    rt_bg_mode = mode;
+    REG_BGMODE = mode;
 }
 
 void rt_mode7_load(void *image) {

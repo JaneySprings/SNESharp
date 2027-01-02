@@ -11,7 +11,7 @@ using Snes;
 namespace BackgroundsDemo;
 
 static class Program {
-    static SpriteSet hero;
+    static SpriteTiles hero;
     static ushort camera;
     static Layers layers = Layers.Bg1 | Layers.Bg2 | Layers.Bg3 | Layers.Sprites;
     static bool behindTrees;

@@ -10,7 +10,7 @@ namespace Fonts;
 static class Program {
     const string Title = "SUPER C#";
 
-    static SpriteSet letters;
+    static SpriteTiles letters;
     static bool builtIn;
 
     static void Main() => Game.Run(Start, Update);
