@@ -173,6 +173,80 @@ public class PackageTests {
         }
     });
 
+    /// <summary>
+    /// The interrupt at the end of a picture also uploads something: changed text. It can come at any moment while a scene
+    /// loads, and must not disturb an upload that is being prepared.
+    /// </summary>
+    [Test]
+    public void TextDoesNotDisturbUploads() => InNewProject("""
+        static class Program {
+            static readonly ushort[] colors = { 0, 0x1111, 0x2222, 0x3333, 0x4444, 0x5555, 0x6666, 0x7777, 1, 2, 3, 4, 5, 6, 7, 8 };
+            static ushort wrong, done;
+            static void Main() {
+                Video.ScreenOff();
+                Screen.Start(Layers.Bg3);
+                Video.ScreenOff();
+                for (ushort i = 0; i < 12000; i++) {
+                    if ((i & 7) == 0) Text.Draw(1, 1, "X");
+                    Vram.CopyPalette(colors, 16, 32);
+                    if (Color.Get(17) != 0x1111 || Color.Get(31) != 8) wrong++;
+                }
+                done++;
+                while (true) Video.WaitVBlank();
+            }
+        }
+        """, [], game => {
+        Cli.Dotnet(game, "build");
+        var console = Cli.Play(game, 1500, "Program_done:2,Program_wrong:2");
+        Assert.That(console["Program_done"][0], Is.EqualTo(1));
+        Assert.That(console["Program_wrong"][0], Is.Zero);
+    });
+
+    [Test]
+    public void DrawsTilesOnTheTextLayer() => InNewProject("""
+        static class Program {
+            static TileSet first, second;
+            static ushort done;
+            static void Main() {
+                Video.ScreenOff();
+                Screen.Start(Layers.Bg3);
+                first.Load(Assets.Hud);
+                second.Load(Assets.More);
+                first.Draw(0, 0, 2);
+                second.Draw(1, 0, 2);
+                first.Draw(2, 0, 19, width: 2, height: 2);
+                first.Draw(4, 0, 2);
+                Text.Draw(4, 0, " ");
+                first.DrawFrame(5, 0, 4, 3, 16);
+                done++;
+                while (true) Video.WaitVBlank();
+            }
+        }
+        """, [], game => {
+        var project = Path.Combine(game, "MyGame.csproj");
+        var picture = Path.Combine(Cli.Root, "Examples/assets/hud.png");
+        File.WriteAllText(project, File.ReadAllText(project).Replace("</Project>", $"""<ItemGroup><SnesTiles Include="{picture}" /><SnesTiles Include="{picture}" Name="More" /></ItemGroup></Project>"""));
+        Cli.Dotnet(game, "build", "-warnaserror");
+        var console = Cli.Play(game, 60, "scr_txt_font_map:192,Program_done:2");
+        Assert.That(console["Program_done"][0], Is.EqualTo(1));
+        var map = console["scr_txt_font_map"];
+        int Tile(int column, int row) => map[row * 32 + column] & 0x3FF;
+        Assert.That(Tile(0, 0), Is.InRange(96, 255), "behind the font");
+        Assert.That(Tile(1, 0), Is.GreaterThan(Tile(0, 0)), "the second set is behind the first one");
+        Assert.That(map[0] & 0x1C00, Is.Not.Zero, "not the colours of the text");
+        Assert.That(new[] { Tile(2, 0), Tile(3, 0), Tile(2, 1), Tile(3, 1) }, Is.Unique.And.All.GreaterThan(95));
+        Assert.That(Tile(4, 0), Is.LessThan(96), "a space erases a tile");
+        Assert.That(map[6], Is.EqualTo(map[7]), "the upper edge repeats");
+        Assert.That(new[] { map[32 + 6], map[32 + 7] }, Is.All.Zero, "nothing is drawn inside");
+        Assert.That(new[] { map[5], map[8], map[64 + 5], map[64 + 8] }, Is.Unique);
+
+        // Too many colours in the picture
+        File.WriteAllText(project, File.ReadAllText(project).Replace("hud.png\" />", "hud.png\" Palette=\"2\" />"));
+        var (code, output) = Cli.TryDotnet(game, "build");
+        Assert.That(code, Is.Not.Zero);
+        Assert.That(output, Does.Contain("needs 3 palettes of 3 colours, but only 2 are left from palette 2"));
+    });
+
     /// <summary>A game that uses a library, which uses another one that the game uses as well.</summary>
     [Test]
     public void ClassLibraries() => InNewProject("""

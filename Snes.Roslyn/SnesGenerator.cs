@@ -67,7 +67,7 @@ public sealed class SnesGenerator : IIncrementalGenerator {
             if (!used.Add(asset.Name)) continue; // snesc reports the clash
             var info = SecurityElement.Escape(asset.File + (asset.Options == "" ? "" : ", " + asset.Options));
             var (type, what) = asset.Kind switch {
-                "Background" => ("Background", "Background"), "Sprite" => ("SpriteSheet", "Sprite sheet"), "Mode7" => ("Mode7Image", "Mode 7 picture"), "Font" => ("Font", "Font"),
+                "Background" => ("Background", "Background"), "Sprite" => ("SpriteSheet", "Sprite sheet"), "Mode7" => ("Mode7Image", "Mode 7 picture"), "Font" => ("Font", "Font"), "Tiles" => ("TileSheet", "Tiles"),
                 "Music" => ("Music", "Song"), "Sound" => ("Sound", "Sound effect"), _ => ("RomData", "Raw bytes of"),
             };
             text.Append($"    /// <summary>{what} <c>{info}</c></summary>\n");

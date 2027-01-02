@@ -77,7 +77,7 @@ internal sealed partial class Translator {
         output.Append(types).Append('\n').Append(externs).Append('\n').Append(prototypes).Append('\n').Append(globals).Append('\n').Append(functions);
         for (var i = 0; i < staticInitParts.Count; i++)
             output.Append("void program_init").Append(i).Append("(void) {\n").Append(staticInitParts[i]).Append("}\n\n");
-        output.Append("int main(void) {\n    rt_clear_ram();\n");
+        output.Append("int main(void) {\n    rt_start();\n");
         for (var i = staticInitParts.Count - 1; i >= 0; i--) output.Append("    program_init").Append(i).Append("();\n");
         output.Append("    ").Append(mainName).Append("();\n    while (1) { WaitForVBlank(); }\n    return 0;\n}\n");
         if (debug) output.Append(DebugMarker).Append(debugTypeInfo).Append(debugInfo);

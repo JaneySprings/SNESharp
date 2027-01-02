@@ -16,6 +16,7 @@ void consoleVblank(void);
 typedef struct { u8 *tiles; u8 *map; u8 *palette; u16 tilesSize; u16 paletteSize; } rt_mode7_image;
 
 void rt_clear_ram(void);
+void rt_start(void);
 
 extern u16 rt_pad_down[2], rt_pad_up[2];
 void rt_wait_vblank(void);
@@ -40,6 +41,7 @@ void rt_scroll(u8 layer, u16 x, u16 y);
 void rt_defer(void);
 void rt_apply(void);
 void rt_text_clear(void);
+void rt_text_tile(u16 cell, u16 entry);
 void rt_text_center(u16 row, char *text);
 void rt_text_palette(u8 palette);
 extern u16 rt_sprite_next;

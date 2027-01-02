@@ -2,7 +2,7 @@
 var folder = args.Length > 0 ? args[0] : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../Examples/assets"));
 var native = args.Length > 0 ? folder : Path.GetFullPath(Path.Combine(folder, "../../Snes.Sdk/native"));
 Directory.CreateDirectory(folder);
-Hero(); Creatures(); Bat(); Ship(); Tiles(); Mountains(); Forest(); Sunset(); World(); Layers();
+Hero(); Creatures(); Bat(); Ship(); Tiles(); Mountains(); Forest(); Sunset(); World(); Layers(); Hud();
 Sounds.SaveAll(folder);
 Sounds.SaveSongs(folder);
 Snapshots.Save(folder);
@@ -132,6 +132,58 @@ void Tiles() {
     var (gx, gy) = Cell(15);
     c.Rect(gx + 7, gy + 9, 2, 7, 0x784020); c.Rect(gx + 1, gy + 2, 14, 8, 0x784020); c.Rect(gx + 2, gy + 3, 12, 6, 0xF0C080); c.Rect(gx + 4, gy + 5, 7, 2, 0xC88050);
     c.Save(At("tiles.png"));
+}
+
+// Tiles of 8x8 for the text layer, 8 in a row. Each has up to 3 colours.
+//   0 empty heart, 1 half heart, 2 heart, 3 coin, 4 key, 5 star, 6-7 ends of the bar
+//   8-12 bar with 0, 2, 4, 6, 8 pixels, 13 arrow
+//   16-18, 24-26, 32-34 frame, 19-20 and 27-28 large heart, 21-22 and 29-30 large empty heart
+void Hud() {
+    var palette = new Dictionary<char, int> {
+        ['k'] = 0x480818, ['r'] = 0xE03048, ['p'] = 0xF8B0B8, // hearts
+        ['b'] = 0x603808, ['g'] = 0xF0B020, ['y'] = 0xF8F0A0, // gold
+        ['n'] = 0x182050, ['c'] = 0x6890E0, ['w'] = 0xF8F8F8, // frame
+    };
+    var c = new Canvas(64, 40);
+    string[] small = [
+        ".kk.kk..\nk..k..k.\nk.....k.\nk.....k.\n.k...k..\n..k.k...\n...k....\n........",
+        ".kk.kk..\nkpr...k.\nkrrr..k.\nkrrr..k.\n.krr.k..\n..krk...\n...k....\n........",
+        ".kk.kk..\nkprkrrk.\nkrrrrrk.\nkrrrrrk.\n.krrrk..\n..krk...\n...k....\n........",
+        "..bbb...\n.byygb..\nbygbggb.\nbygbggb.\nbygbggb.\n.bgggb..\n..bbb...\n........",
+        "..bbb...\n.bygyb..\n.bgbgb..\n.bygyb..\n..bgb...\n..bggb..\n..bgb...\n..bggb..",
+        "...b....\n..byb...\nbbbybbb.\nbyyyggb.\n.bygbb..\n.byggb..\nbygbggb.\nbbb.bbb.",
+        "......bb\n.....byy\n.....byb\n.....byb\n.....byb\n.....byb\n.....byy\n......bb",
+        "bb......\nyyb.....\nbyb.....\nbyb.....\nbyb.....\nbyb.....\nyyb.....\nbb......",
+    ];
+    for (var i = 0; i < small.Length; i++) c.Text(i * 8, 0, small[i], palette);
+    for (var i = 0; i < 5; i++) {
+        c.Rect(i * 8, 8, 8, 8, palette['b']); c.Rect(i * 8, 9, 8, 1, palette['y']); c.Rect(i * 8, 14, 8, 1, palette['y']);
+        c.Rect(i * 8, 11, i * 2, 2, palette['g']);
+    }
+    c.Text(40, 8, "nn......\nnwnn....\nnwwwnn..\nnwwwwwn.\nnwwwnn..\nnwnn....\nnn......\n........", palette);
+    c.Rect(1, 17, 22, 22, palette['n']); c.Rect(2, 18, 20, 20, palette['c']); c.Rect(3, 19, 18, 18, palette['w']); c.Rect(4, 20, 16, 16, palette['n']); c.Rect(5, 21, 14, 14, -1);
+    foreach (var (x, y) in ((int, int)[])[(1, 17), (22, 17), (1, 38), (22, 38)]) c[x, y] = -1;
+    const string heart = """
+        ................
+        ..kkkk...kkkk...
+        .krrrrk.krrrrk..
+        krpprrrkrrrrrrk.
+        krpprrrrrrrrrrk.
+        krprrrrrrrrrrrk.
+        krrrrrrrrrrrrrk.
+        krrrrrrrrrrrrrk.
+        .krrrrrrrrrrrk..
+        ..krrrrrrrrrk...
+        ...krrrrrrrk....
+        ....krrrrrk.....
+        .....krrrk......
+        ......krk.......
+        .......k........
+        ................
+        """;
+    c.Text(24, 16, heart, palette);
+    c.Text(40, 16, heart.Replace('r', '.').Replace('p', '.'), palette);
+    c.Save(At("hud.png"));
 }
 
 // Far background, 256x256. The sky is transparent, so that a colour gradient can shine through.

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <SnesTitle>TILES</SnesTitle>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Snes.Sdk" Version="1.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Tiles of 8x8 pixels with up to 3 colours each, and up to 9 in the whole picture. -->
+    <SnesTiles Include="../assets/hud.png" />
+  </ItemGroup>
+</Project>

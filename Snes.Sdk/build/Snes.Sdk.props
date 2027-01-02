@@ -23,6 +23,7 @@
     <SnesMusic><Name></Name></SnesMusic>
     <SnesSound><Name></Name></SnesSound>
     <SnesFont><Name></Name></SnesFont>
+    <SnesTiles><Name></Name><Palette>1</Palette></SnesTiles>
     <SnesBinary><Name></Name></SnesBinary>
   </ItemDefinitionGroup>
 </Project>

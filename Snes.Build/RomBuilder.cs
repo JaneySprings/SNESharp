@@ -140,6 +140,13 @@ internal static partial class RomBuilder {
                     Log("96 characters");
                     break;
                 }
+                case "Tiles": {
+                    var t = Graphics.Tiles(a.File, a.Number("Palette", 1));
+                    Data("tiles", t.Tiles); Data("entries", t.Entries); Data("palette", t.Palette);
+                    Record(Pointer("tiles"), Pointer("entries"), Pointer("palette"), $".dw {t.Tiles.Length}, {t.Palette.Length}", $".db {t.PaletteStart}, {t.Columns}");
+                    Log($"{t.Entries.Length / 2} tiles, {t.Palette.Length / 8} palettes of 3 colours", t.Tiles.Length);
+                    break;
+                }
                 case "Binary": {
                     var data = File.ReadAllBytes(a.File);
                     if (data.Length is 0 or > 0x8000) throw new BuildError("raw data must be 1 byte to 32 KB", a.File);

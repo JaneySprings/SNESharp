@@ -39,6 +39,7 @@ You need a Mac with Apple silicon and the .NET 10 SDK.
 | `10-Platformer` | A complete small game with two levels; kinds of enemies that share one array. A good start for your own game |
 | `11-Fonts` | Your own font from a picture, text in several colours, large moving letters |
 | `12-SpcMusic` | A player for `.spc` files; add your own to its `music` folder |
+| `13-Tiles` | Tiles on the text layer: hearts, a bar, icons, a frame around a message |
 
 ## A new game
 
@@ -96,6 +97,7 @@ Add assets in the project file:
 <SnesMusic Include="assets/song.it" />
 <SnesMusic Include="music/*.spc" />
 <SnesFont Include="assets/letters.png" />
+<SnesTiles Include="assets/hud.png" />
 ```
 
 They appear as `Assets.Sky`, `Assets.Player`, `Assets.Song` and so on.
@@ -108,10 +110,35 @@ They appear as `Assets.Sky`, `Assets.Player`, `Assets.Song` and so on.
 | `SnesMusic` | Impulse Tracker `.it`, up to 8 channels, with instruments; about 58 KB with all effects | |
 | `SnesMusic` | `.spc` file, see below | |
 | `SnesFont` | PNG with 128x48 pixels: 16x6 characters of 8x8 in ASCII order from the space on, 3 colours | |
+| `SnesTiles` | PNG up to 256x256 with tiles of 8x8 for the text layer, 160 different ones. 3 colours per tile, 9 in the picture | `Palette` 1-3 |
 | `SnesSound` | `.wav`, up to 15 short effects | |
 | `SnesBinary` | Any file, up to 32 KB | |
 
 Properties: `SnesTitle`, `SnesSramKilobytes`, `SnesRegion` (`NTSC`, `PAL`, `JAPAN`), `SnesRom` (default `bin/<name>.sfc`), `SnesEmulator`.
+
+### Hearts, bars and frames
+
+`Text` and `TileSet` draw on the same grid of 32x28 cells with 8x8 pixels:
+
+```csharp
+static TileSet icons;
+
+icons.Load(Assets.Hud);                                 // in Start, after Screen.Start
+for (byte i = 0; i < 3; i++)
+    icons.Draw(2 + i, 1, i < lives ? FullHeart : EmptyHeart);
+icons.Draw(10, 1, LargeHeart, width: 2, height: 2);     // 16x16 pixels
+icons.DrawFrame(2, 15, 28, 10, Frame);                  // around a message
+Text.Draw(2, 1, "   ");                                 // spaces erase tiles
+```
+
+Tiles are numbered line by line from the top left of the picture. They stay on the screen, so draw them only after a change. Their colours replace the text styles 1 to 3; `Palette="2"` leaves style 1 to the text.
+
+| To show | use |
+|---|---|
+| Hearts, bars, icons, windows at a fixed place | `TileSet` with a `SnesTiles` picture |
+| Things that move freely | `SpriteSet` with a `SnesSprite` picture |
+| The level, with 16x16 tiles | `Tilemap` with a `SnesSprite` picture; `Tilemap.SetTileAt` changes a tile |
+| A whole picture | `Backgrounds.Load` with a `SnesBackground` picture |
 
 ### Music from .spc files
 

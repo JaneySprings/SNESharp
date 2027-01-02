@@ -32,6 +32,9 @@ public static class Backgrounds {
 
 /// <summary>Text on one of the background layers, on a grid of 32x28 characters.</summary>
 public static class Text {
+    private const ushort FontTiles = 96;
+    private static ushort freeTile;
+
     /// <summary>
     /// Loads the built-in font and clears the text. The screen must be off. Uses palette 0, whose colour 1 is the
     /// text and colour 3 its shadow.
@@ -54,6 +57,7 @@ public static class Text {
         TextScreen.Init(0, 8, colors16 ? font.Tiles16 : font.Tiles4, font.Palette);
         Color.Set(0, backdrop);
         TextScreen.Clear();
+        freeTile = FontTiles;
         Bg.SetTiles(layer, VramLayout.Font);
         Bg.SetMap(layer, VramLayout.TextMap, MapSize.Size32x32);
     }
@@ -85,11 +89,94 @@ public static class Text {
     /// <summary>Writes a plain text in the middle of a row.</summary>
     [Native("rt_text_center")] public static extern void Center(int row, string text);
 
+    /// <summary>Uploads tiles behind the font, see <see cref="TileSet.Load"/>. Returns the number of the first one.</summary>
+    internal static ushort Place(in TileSheet sheet) {
+        ushort first = freeTile;
+        Vram.Copy(sheet.Tiles, (ushort)(VramLayout.Font + (first << 3)), sheet.TilesSize);
+        Vram.CopyPalette(sheet.Palette, sheet.PaletteStart, sheet.PaletteSize);
+        freeTile += (ushort)(sheet.TilesSize >> 4);
+        return first;
+    }
+
+    [Native("rt_text_tile")] internal static extern void SetCell(ushort cell, ushort entry);
+
     /// <summary>Erases one row.</summary>
     public static void ClearRow(int row) => Draw(0, row, "                                ");
 
     /// <summary>Erases all text.</summary>
     [Native("rt_text_clear")] public static extern void Clear();
+}
+
+/// <summary>
+/// Small pictures on the text layer: hearts, coins, bars, frames. They use the same grid as text, 32 columns and 28 rows
+/// of 8x8 pixels, and like text they stay until something else is drawn there. So they cost no sprites and no time.
+/// </summary>
+/// <example><code>
+/// static TileSet icons;
+/// // while the scene starts:  icons.Load(Assets.Icons);
+/// // after a change:          icons.Draw(2, 1, tile);
+/// </code></example>
+public struct TileSet {
+    /// <summary>Number of the first tile in video memory.</summary>
+    public ushort FirstTile;
+    /// <summary>Width of the picture in tiles.</summary>
+    public byte Columns;
+    private RomData entries;
+
+    /// <summary>
+    /// Uploads the tiles behind the font, and their colours. The screen must be off. Call it after <see cref="Screen.Start"/>
+    /// or <see cref="Text.Start(Layer, bool)"/>. All sets of a scene together can have 160 tiles. The layer must have 4
+    /// colours, like BG3 in mode 1.
+    /// </summary>
+    /// <param name="sheet">A <c>SnesTiles</c> asset. Its colours replace text styles, from number 1 on: one style for every 3 colours.</param>
+    public void Load(in TileSheet sheet) {
+        FirstTile = Text.Place(sheet);
+        Columns = sheet.Columns;
+        entries = sheet.Entries;
+    }
+
+    /// <summary>Draws a tile, or a block of tiles that are next to each other in the picture. It appears with the next frame.</summary>
+    /// <param name="column">0 (left) to 31, like in <see cref="Text.Draw"/>.</param>
+    /// <param name="row">0 (top) to 27.</param>
+    /// <param name="tile">Number in the picture: 0 is at the top left, counted line by line.</param>
+    /// <param name="width">Width of the block in tiles. A picture of 16x16 pixels is 2 wide and 2 high.</param>
+    /// <param name="height">Height of the block in tiles.</param>
+    public void Draw(int column, int row, int tile, int width = 1, int height = 1) {
+        ushort cell = (ushort)((row << 5) + column);
+        for (; height > 0; height--) {
+            for (ushort i = 0; i < width; i++) Put((ushort)(cell + i), tile + i);
+            cell += 32;
+            tile += Columns;
+        }
+    }
+
+    /// <summary>Draws a frame around an area, for example for a message. What is inside stays as it is.</summary>
+    /// <param name="column">Left edge, 0 to 31.</param>
+    /// <param name="row">Top edge, 0 to 27.</param>
+    /// <param name="width">Width with the frame, at least 2.</param>
+    /// <param name="height">Height with the frame, at least 2.</param>
+    /// <param name="tile">First of 3x3 tiles in the picture: four corners, and the edges between them.</param>
+    public void DrawFrame(int column, int row, int width, int height, int tile) {
+        int middle = tile + Columns, bottom = middle + Columns;
+        int right = column + width - 1, last = row + height - 1;
+        for (int x = column + 1; x < right; x++) {
+            Draw(x, row, tile + 1);
+            Draw(x, last, bottom + 1);
+        }
+        for (int y = row + 1; y < last; y++) {
+            Draw(column, y, middle);
+            Draw(right, y, middle + 2);
+        }
+        Draw(column, row, tile);
+        Draw(right, row, tile + 2);
+        Draw(column, last, bottom);
+        Draw(right, last, bottom + 2);
+    }
+
+    private void Put(ushort cell, int tile) {
+        int at = tile << 1;
+        Text.SetCell(cell, (ushort)((entries[at] | (entries[at + 1] << 8)) + FirstTile));
+    }
 }
 
 /// <summary>The usual setup of a game screen.</summary>

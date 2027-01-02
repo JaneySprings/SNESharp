@@ -76,6 +76,19 @@ internal static class Graphics {
         return new(bytes, map, [.. palettes.SelectMany(c => PaletteBytes(c, colors))], slot * colors % 256, shape, tiles.Count);
     }
 
+    /// <summary>Tiles for the text layer. The entries have the format of a tile map, but are in the order of the picture.</summary>
+    public static (byte[] Tiles, byte[] Entries, byte[] Palette, int PaletteStart, int Columns) Tiles(string file, int slot) {
+        const int free = 256 - 96; // behind the characters of the font
+        var p = Picture.Load(file);
+        CheckSize(p, 8, 256, 256, file);
+        if (slot is < 1 or > 3) throw new BuildError("Palette must be 1 to 3; 0 belongs to the text", file);
+        var b = Background(file, 4, slot, priority: true);
+        if (b.Palette.Length / 8 > 4 - slot) throw new BuildError($"needs {b.Palette.Length / 8} palettes of 3 colours, but only {4 - slot} are left from palette {slot}. Use fewer colours, or the same 3 colours in more tiles.", file);
+        if (b.TileCount > free) throw new BuildError($"has {b.TileCount} different tiles; the limit is {free}", file);
+        int columns = p.Width / 8, rows = p.Height / 8;
+        return (b.Tiles, [.. Enumerable.Range(0, rows).SelectMany(y => b.Map.AsSpan(y * 64, columns * 2).ToArray())], b.Palette, b.PaletteStart, columns);
+    }
+
     public static SpriteData Sprite(string file, int size, bool brightestFirst = false) {
         var p = Picture.Load(file);
         if (size is not (8 or 16 or 32 or 64)) throw new BuildError("Size must be 8, 16, 32 or 64", file);

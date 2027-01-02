@@ -3,19 +3,25 @@
 void (*rt_user_vblank)(void);
 u8 rt_hdma_mask;
 
-void rt_nmi(void) {
-    consoleVblank();
-    rt_user_vblank();
+static void rt_upload_text(void) { if (vblank_flag) consoleVblank(); }
+
+/* Runs at the start of every vertical blank, also in the middle of other code. vblank_flag is set while the game waits for
+   it. Otherwise the game may be preparing an upload, and uploading text would change the registers under it: the text goes
+   to the wrong place, for example over all colours. The text stays marked as changed and appears with the next wait. */
+static void rt_nmi(void) {
+    rt_upload_text();
+    if (rt_user_vblank) rt_user_vblank();
+}
+
+void rt_start(void) {
+    rt_clear_ram();
+    nmiSet(rt_nmi);
 }
 
 void rt_on_vblank(void (*handler)(void)) {
-    if (handler) {
-        nmiSet(consoleVblank);
-        rt_user_vblank = handler;
-        nmiSet(rt_nmi);
-    } else {
-        nmiSet(consoleVblank);
-    }
+    nmiSet(rt_upload_text); /* the pointer is written in two halves, and must not be called in between */
+    rt_user_vblank = handler;
+    nmiSet(rt_nmi);
 }
 
 void rt_main_screen(u8 layers) { videoMode = layers; REG_TM = layers; }
@@ -157,6 +163,13 @@ void rt_text_clear(void) {
     u16 *map;
     map = (u16 *)scr_txt_font_map;
     for (i = 0; i < 1024; i++) map[i] = 0;
+    scr_txt_dirty = 1;
+}
+
+void rt_text_tile(u16 cell, u16 entry) {
+    u16 *map;
+    map = (u16 *)scr_txt_font_map;
+    map[cell & 1023] = entry;
     scr_txt_dirty = 1;
 }
 

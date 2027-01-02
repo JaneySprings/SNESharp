@@ -58,6 +58,7 @@ static class Play {
 
     public static void Start() {
         Scenery.Load(Layers.Bg1 | Layers.Bg2 | Layers.Bg3 | Layers.Sprites);
+        Hud.Load();
         Enemies.LoadSheets();
         Level.Load(); // also places the player and the enemies
         end.Stop();

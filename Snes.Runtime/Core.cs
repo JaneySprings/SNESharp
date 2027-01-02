@@ -121,6 +121,24 @@ public struct SpriteSheet {
     public byte FrameCount;
 }
 
+/// <summary>Small pictures of 8x8 pixels for the text layer, such as hearts and frames. From a <c>SnesTiles</c> item. Draw them with a <c>TileSet</c>.</summary>
+public struct TileSheet {
+    /// <summary>Tile graphics with 4 colours, without duplicates.</summary>
+    public RomData Tiles;
+    /// <summary>For each tile of the picture 2 bytes: where its graphics are, its palette and its mirroring.</summary>
+    public RomData Entries;
+    /// <summary>1 to 3 palettes of 4 colours.</summary>
+    public RomData Palette;
+    /// <summary>Size of <see cref="Tiles"/> in bytes.</summary>
+    public ushort TilesSize;
+    /// <summary>Size of <see cref="Palette"/> in bytes.</summary>
+    public ushort PaletteSize;
+    /// <summary>First colour number that <see cref="Palette"/> is made for.</summary>
+    public byte PaletteStart;
+    /// <summary>Width of the picture in tiles.</summary>
+    public byte Columns;
+}
+
 /// <summary>96 characters of 8x8 pixels for <c>Text.Start</c>. From a <c>SnesFont</c> item.</summary>
 public struct Font {
     /// <summary>Tiles for layers with 4 colours.</summary>

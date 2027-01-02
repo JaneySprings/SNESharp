@@ -45,6 +45,7 @@
     <_SnesAsset Include="@(SnesMusic)" SnesKind="Music" SnesName="%(Name)" />
     <_SnesAsset Include="@(SnesSound)" SnesKind="Sound" SnesName="%(Name)" />
     <_SnesAsset Include="@(SnesFont)" SnesKind="Font" SnesName="%(Name)" />
+    <_SnesAsset Include="@(SnesTiles)" SnesKind="Tiles" SnesName="%(Name)" SnesInfo="from text style %(Palette)" SnesOptions="Palette=%(Palette)" />
     <_SnesAsset Include="@(SnesBinary)" SnesKind="Binary" SnesName="%(Name)" />
   </ItemGroup>
 
