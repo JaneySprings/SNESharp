@@ -11,7 +11,6 @@ static class Sounds {
         Save("jump", 0.22, t => Sweep(t, 220, 2600) * (1 - t / 0.22));
         Save("coin", 0.32, t => Square(t * (t < 0.07 ? 988 : 1319)) * Math.Exp(-7 * Math.Max(0, t - 0.07)));
         Save("hit", 0.30, t => (random.NextDouble() * 2 - 1) * Math.Exp(-9 * t) * 0.7 + Sweep(t, 300, -900) * Math.Exp(-12 * t) * 0.5);
-        Save("laser", 0.20, t => Sweep(t, 1800, -7500) * (1 - t / 0.20));
         Save("select", 0.10, t => Square(t * 880, 0.25) * (1 - t / 0.10));
 
         void Save(string name, double seconds, Func<double, double> wave) {

@@ -56,13 +56,13 @@ static class Play {
 
         // Sprites have to be drawn in every frame. Text stays until it is changed.
         Player.Draw();
-        items.Draw(coin.X, coin.Y, 4 + Game.Cycle(4, 8)); // frames 4 to 7 are the spinning coin
+        items.Draw(coin.X, coin.Y, Game.Cycle(4, 8)); // tiles 0 to 3 are the spinning coin
 
         if (Pad.Pressed(Key.Start)) Game.SwitchTo(Title.Start, Title.Update);
         Audio.Update();
     }
 
-    static void PlaceCoin() => coin.Place(Random.Range(16, 224), Random.Range(32, 192), width: 16, height: 16);
+    static void PlaceCoin() => coin.Place(Random.Range(16, Video.Width - 32), Random.Range(32, Video.Height - 32), width: 16, height: 16);
 
     static void DrawScore() => Text.Draw(2, 2, $"COINS {score}");
 }

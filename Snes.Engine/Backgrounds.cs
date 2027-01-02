@@ -213,4 +213,18 @@ public static class Screen {
         Video.Show(layers);
         Color.Set(0, backdrop);
     }
+
+#if DEBUG
+    /// <summary>Ends the game with an explanation, for mistakes that would only show wrong pictures.</summary>
+    internal static void Stop(string problem, string help) {
+        Video.ScreenOff();
+        Reset();
+        Start(Layers.Bg3, Color.Rgb(14, 0, 3));
+        Text.Center(12, problem);
+        Text.Center(14, help);
+        Game.Hold();
+        Video.ScreenOn();
+        while (true) Video.WaitVBlank(); // pause the debugger here: the call stack shows the Load
+    }
+#endif
 }

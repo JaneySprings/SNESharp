@@ -2,7 +2,7 @@
 var folder = args.Length > 0 ? args[0] : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../Examples/assets"));
 var native = args.Length > 0 ? folder : Path.GetFullPath(Path.Combine(folder, "../../Snes.Sdk/native"));
 Directory.CreateDirectory(folder);
-Hero(); Creatures(); Bat(); Ship(); Tiles(); Lift(); Mountains(); Forest(); Sunset(); World(); Layers(); Hud();
+Hero(); Slime(); Bat(); Items(); Ship(); Tiles(); Lift(); Mountains(); Forest(); Sunset(); World(); Layers(); Hud();
 Sounds.SaveAll(folder);
 Sounds.SaveSongs(folder);
 Snapshots.Save(folder);
@@ -39,9 +39,9 @@ void Hero() {
     c.Save(At("hero.png"));
 }
 
-// 16x16 frames: 0-1 slime, 2 flat slime, 3 star, 4-7 spinning coin
-void Creatures() {
-    var c = new Canvas(128, 16);
+// 16x16 frames: 0-1 walking, 2 flat
+void Slime() {
+    var c = new Canvas(48, 16);
     for (var f = 0; f < 2; f++) {
         double x = f * 16 + 8, h = f == 0 ? 6.5 : 5.2, w = f == 0 ? 7 : 8;
         c.Ellipse(x, 16 - h, w, h, 0x103818); c.Rect(f * 16, 14, 16, 2, -1); c.Rect((int)(x - w) + 1, 14, (int)(w * 2) - 2, 2, 0x103818);
@@ -50,18 +50,7 @@ void Creatures() {
         foreach (var eye in (int[])[-4, 1]) { c.Rect((int)x + eye, (int)(15 - h), 3, 4, 0xF8F8F8); c.Rect((int)x + eye, (int)(16 - h), 2, 2, 0x103818); }
     }
     c.Rect(33, 12, 14, 4, 0x103818); c.Rect(34, 13, 12, 2, 0x38B048);
-    for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) {
-        double a = Math.Atan2(y - 7.5, x - 7.5) + Math.PI / 2, r = Math.Sqrt(Math.Pow(x - 7.5, 2) + Math.Pow(y - 7.5, 2));
-        var edge = 5.0 + 2.6 * Math.Cos(5 * a);
-        if (r < edge) c[48 + x, y] = r < edge - 1.4 ? 0xF8E060 : 0xC87810;
-    }
-    double[] widths = [6, 4, 1.6, 4];
-    for (var f = 0; f < 4; f++) {
-        double x = 64 + f * 16 + 8, w = widths[f];
-        c.Ellipse(x, 8, w + 0.5, 6.5, 0x885000); c.Ellipse(x, 8, Math.Max(w - 0.7, 0.9), 5.4, 0xF8C020);
-        if (w > 3) { c.Ellipse(x, 8, w - 2, 3.6, 0xC87810); c.Ellipse(x + 0.5, 8.5, w - 2.4, 3.0, 0xF8E060); }
-    }
-    c.Save(At("creatures.png"));
+    c.Save(At("slime.png"));
 }
 
 // 16x16 frames: 0 wings up, 1 wings down, 2 hurt
@@ -75,6 +64,23 @@ void Bat() {
     var c = new Canvas(48, 16);
     for (var i = 0; i < frames.Length; i++) c.Text(i * 16, 0, frames[i], palette);
     c.Save(At("bat.png"));
+}
+
+// 16x16 frames: 0-3 spinning coin, 4 star
+void Items() {
+    var c = new Canvas(80, 16);
+    double[] widths = [6, 4, 1.6, 4];
+    for (var f = 0; f < 4; f++) {
+        double x = f * 16 + 8, w = widths[f];
+        c.Ellipse(x, 8, w + 0.5, 6.5, 0x885000); c.Ellipse(x, 8, Math.Max(w - 0.7, 0.9), 5.4, 0xF8C020);
+        if (w > 3) { c.Ellipse(x, 8, w - 2, 3.6, 0xC87810); c.Ellipse(x + 0.5, 8.5, w - 2.4, 3.0, 0xF8E060); }
+    }
+    for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) {
+        double a = Math.Atan2(y - 7.5, x - 7.5) + Math.PI / 2, r = Math.Sqrt(Math.Pow(x - 7.5, 2) + Math.Pow(y - 7.5, 2));
+        var edge = 5.0 + 2.6 * Math.Cos(5 * a);
+        if (r < edge) c[64 + x, y] = r < edge - 1.4 ? 0xF8E060 : 0xC87810;
+    }
+    c.Save(At("items.png"));
 }
 
 // 32x32 frames: a flying saucer with blinking lights

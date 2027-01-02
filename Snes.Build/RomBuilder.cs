@@ -106,6 +106,12 @@ internal static partial class RomBuilder {
 
     private static int WriteAssets(List<Asset> assets, string work, StringBuilder asm) {
         var total = 0;
+        // Tiles with the same PaletteGroup share one palette. The engine recognizes it by the number of the group, from 1 on.
+        var grouped = assets.Where(a => a.Kind == "Tiles" && a.Get("PaletteGroup", "") != "").ToList();
+        foreach (var a in grouped.Where(a => a.Number("Colors", 16) == 4)) throw new BuildError("PaletteGroup is only for tiles with Colors=\"16\"", a.File);
+        var groups = grouped.GroupBy(a => a.Get("PaletteGroup", ""))
+            .Select((g, i) => (g.Key, Number: i + 1, Palette: Graphics.GroupPalette(g.Key, g.Select(a => a.File)))).ToDictionary(g => g.Key);
+        if (groups.Count > 255) throw new BuildError("a game can have at most 255 palette groups");
         foreach (var a in assets) {
             switch (a.Kind) {
                 case "Background": {
@@ -122,12 +128,13 @@ internal static partial class RomBuilder {
                     break;
                 }
                 case "Tiles": {
-                    var t = Graphics.Tiles(a.File, a.Number("Size", 16), a.Number("Colors", 16), a.Get("Palette", "") == "" ? null : a.Number("Palette", 1));
+                    var group = groups.GetValueOrDefault(a.Get("PaletteGroup", ""));
+                    var t = Graphics.Tiles(a.File, a.Number("Size", 16), a.Number("Colors", 16), a.Get("Palette", "") == "" ? null : a.Number("Palette", 1), group.Palette);
                     Data("tiles", t.Tiles); Data("palette", t.Palette);
                     if (t.Entries.Length > 0) Data("entries", t.Entries);
                     Record(Pointer("tiles"), Pointer("palette"), t.Entries.Length > 0 ? Pointer("entries") : ".dw 0, 0",
-                        $".dw {t.Tiles.Length}, {t.Palette.Length}, {t.Count}", $".db {t.Size}, {t.Columns}, {t.PaletteStart}");
-                    Log($"{t.Count} tiles of {t.Size}x{t.Size}" + (t.Entries.Length > 0 ? $", {t.Palette.Length / 8} palettes of 3 colours" : ""), t.Tiles.Length);
+                        $".dw {t.Tiles.Length}, {t.Palette.Length}, {t.Count}", $".db {t.Size}, {t.Columns}, {t.PaletteStart}, {group.Number}");
+                    Log($"{t.Count} tiles of {t.Size}x{t.Size}" + (t.Entries.Length > 0 ? $", {t.Palette.Length / 8} palettes of 3 colours" : "") + (group.Number > 0 ? $", palette group {group.Key} with {group.Palette.Count - 1} of 15 colours" : ""), t.Tiles.Length);
                     break;
                 }
                 case "Mode7": {
@@ -298,6 +305,7 @@ internal static partial class RomBuilder {
         if (name == "game" && debug != null) File.WriteAllText(compiled, debug.ReadAssembly(File.ReadAllText(compiled)));
         if (name == "game") File.WriteAllText(compiled, ram.MoveLarge(File.ReadAllText(compiled), ramWishes, otherVariables));
         else otherVariables += RamPlacement.SizeOfBlock(File.ReadAllText(compiled));
+        File.WriteAllText(compiled, SeparateStackAddresses(File.ReadAllText(compiled)));
         Tool.Run(Paths.Program("816-opt"), work, "-i", name + ".ps", "-o", name + ".asp");
         Tool.Run(Paths.Program("constify"), work, name + ".c", name + ".asp", name + ".asm");
         // All objects call their zero-initialized variables ".bss", but the startup code clears only one section of that
@@ -315,6 +323,31 @@ internal static partial class RomBuilder {
         }
         Assemble(work, name);
     }
+
+    /// <summary>
+    /// Works around an error in 816-opt (PVSnesLib 4.8.0). It takes two stack addresses for the same if they have the same
+    /// text. But while arguments are pushed, "-6 + __f_locals + 1,s" is another place than before, and it removes a store
+    /// that is needed: a pointer loses its bank. So the distance of the push moves into the last number, which makes
+    /// "-10 + __f_locals + 5,s". The compiler writes the place without the distance into a comment: [sp,-12].
+    /// </summary>
+    private static string SeparateStackAddresses(string assembly) {
+        var lines = assembly.Split('\n');
+        int place = 0, pushed = 0;
+        var first = false;
+        for (var i = 0; i < lines.Length; i++) {
+            if (lines[i].StartsWith(';')) {
+                if (StackPlace().Match(lines[i]) is { Success: true } comment) (place, first) = (int.Parse(comment.Groups[1].Value), true);
+            } else if (StackAccess().Match(lines[i]) is { Success: true } access) {
+                var offset = int.Parse(access.Groups[2].Value);
+                if (first) (pushed, first) = (offset - place, false);
+                lines[i] = $"{access.Groups[1].Value} {offset - pushed} + {access.Groups[3].Value} + {1 + pushed},s";
+            }
+        }
+        return string.Join('\n', lines);
+    }
+
+    [GeneratedRegex(@"\[sp,(-?\d+)\]")] private static partial Regex StackPlace();
+    [GeneratedRegex(@"^(\S+) (-?\d+) \+ (__\w+_locals) \+ 1,s$")] private static partial Regex StackAccess();
 
     private static string CompileToAssembly(string work, string name) {
         foreach (var old in (string[])[".ps", ".asp", ".asm", ".obj"]) File.Delete(Path.Combine(work, name + old));

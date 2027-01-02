@@ -129,6 +129,8 @@ public struct TileSheet {
     public byte Columns;
     /// <summary>Only with 4 colours: the first colour number that <see cref="Palette"/> is made for.</summary>
     public byte PaletteStart;
+    /// <summary>Tiles with the same number have the same <see cref="Palette"/>. 0 without a <c>PaletteGroup</c> in the project.</summary>
+    public byte PaletteGroup;
 }
 
 /// <summary>

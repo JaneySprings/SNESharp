@@ -1,6 +1,5 @@
 /// <summary>
-/// Our own font. It becomes the built-in font of the SDK, and the two pictures of the font example: another font, and sprites
-/// of 16x16 pixels.
+/// Our own font. It becomes the built-in font of the SDK, and the picture of the font example.
 /// </summary>
 static class Letters {
     private const int Wide = 6, High = 7;
@@ -120,27 +119,21 @@ static class Letters {
         Font(y => y < 5 ? 0xFFFFFF : 0xA5A5A5, 0x000000).Save(Path.Combine(native, "font.png"));
         Font(y => y < 3 ? 0xF8F080 : 0xF89830, 0x702010).Save(Path.Combine(assets, "golden-font.png"));
 
-        // 16x16 sprites for the characters 32 to 95: capital letters and digits, 8 in a row.
-        var big = new Canvas(128, 128);
-        for (var i = 0; i < 64; i++) Draw(big, glyphs[i], i % 8 * 16, i / 8 * 16, 2, y => y < 2 ? 0xF8F8F8 : y < 4 ? 0x90E8F8 : 0x3898F0, 0x102060);
-        big.Save(Path.Combine(assets, "big-letters.png"));
-
         Canvas Font(Func<int, int> color, int dark) {
             var font = new Canvas(128, 48);
-            for (var i = 0; i < 96; i++) Draw(font, glyphs[i], i % 16 * 8, i / 16 * 8, 1, color, dark);
+            for (var i = 0; i < 96; i++) Draw(font, glyphs[i], i % 16 * 8, i / 16 * 8, color, dark);
             return font;
         }
     }
 
     /// <summary>Draws a character with a dark outline of one pixel, which stays inside its square cell.</summary>
-    private static void Draw(Canvas c, bool[,] glyph, int left, int top, int scale, Func<int, int> color, int dark) {
-        var cell = scale * 8;
-        int dx = left + (cell - Wide * scale) / 2, dy = top + 1;
+    private static void Draw(Canvas c, bool[,] glyph, int left, int top, Func<int, int> color, int dark) {
+        int dx = left + (8 - Wide) / 2, dy = top + 1;
         for (var pass = 0; pass < 2; pass++) for (var x = 0; x < Wide; x++) for (var y = 0; y < High; y++) {
             if (!glyph[x, y]) continue;
-            int px = dx + x * scale, py = dy + y * scale;
-            if (pass == 1) c.Rect(px, py, scale, scale, color(y));
-            else c.Rect(px - 1, py - 1, scale + 2, Math.Min(scale + 2, top + cell - py + 1), dark);
+            int px = dx + x, py = dy + y;
+            if (pass == 1) c[px, py] = color(y);
+            else c.Rect(px - 1, py - 1, 3, Math.Min(3, top + 9 - py), dark);
         }
     }
 }

@@ -14,8 +14,8 @@ public static class Effects {
     private static byte[] gradient = new byte[28 * 5 + 1];
     private static byte[] wave = new byte[56 * 3 + 1];
     // One table is shown while the other one is written. Layout: lines above, runs of lines with their own edges, nothing.
-    private static byte[] spotlightA = new byte[2 * 3 + 2 + 224 * 2 + 4];
-    private static byte[] spotlightB = new byte[2 * 3 + 2 + 224 * 2 + 4];
+    private static byte[] spotlightA = new byte[2 * 3 + 2 + Video.Height * 2 + 4];
+    private static byte[] spotlightB = new byte[2 * 3 + 2 + Video.Height * 2 + 4];
     private static byte[] halfWidths = new byte[256];
     private static byte halfWidthsRadius;
     private static bool useB;
@@ -131,7 +131,7 @@ public static class Effects {
         Window.Disable();
     }
 
-    private static byte[] landscapeScale = new byte[4 + 2 + 224 * 2 + 1];
+    private static byte[] landscapeScale = new byte[4 + 2 + Video.Height * 2 + 1];
     private static byte[] landscapeLayers = new byte[5];
 
     /// <summary>
@@ -145,7 +145,7 @@ public static class Effects {
         landscapeScale[at++] = horizon; // for this many lines: one value
         landscapeScale[at++] = 0;
         landscapeScale[at++] = 1;
-        int lines = 224 - horizon;
+        int lines = Video.Height - horizon;
         for (int line = 1; line <= lines; line++) {
             // 0x80 + n: a new value on each of the next n lines, at most 127
             if (line == 1) landscapeScale[at++] = (byte)(0x80 | Math.Min(lines, 127));

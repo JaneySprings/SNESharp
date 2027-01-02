@@ -21,9 +21,12 @@ static class Enemies {
     /// <summary>Makes all places free. Call it when a level starts: the enemies of the last one are still there.</summary>
     public static void Clear() => used = 0;
 
-    /// <summary>Copies the pictures to video memory. That memory starts empty in every scene.</summary>
+    /// <summary>
+    /// Copies the pictures to video memory. Every scene has to do this again. A game with many kinds loads only those of
+    /// the level. They share a palette, see PaletteGroup in the project file.
+    /// </summary>
     public static void LoadTiles() {
-        Slimes.Tiles.Load(Assets.Creatures);
+        Slimes.Tiles.Load(Assets.Slime);
         Bats.Tiles.Load(Assets.Bat);
     }
 

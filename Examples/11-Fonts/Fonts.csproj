@@ -12,7 +12,5 @@
   <ItemGroup>
     <!-- 128x48 pixels: 16x6 characters of 8x8 in ASCII order, starting with the space. Up to 3 colours. -->
     <SnesFont Include="../assets/golden-font.png" />
-    <!-- Large letters are ordinary sprites: the characters from space to _ with 16x16 pixels. -->
-    <SnesTiles Include="../assets/big-letters.png" Size="16" />
   </ItemGroup>
 </Project>

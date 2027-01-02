@@ -8,8 +8,4 @@
   <ItemGroup>
     <PackageReference Include="Snes.Sdk" Version="1.0.0" />
   </ItemGroup>
-
-  <ItemGroup>
-    <SnesTiles Include="../assets/hero.png" Size="16" />
-  </ItemGroup>
 </Project>

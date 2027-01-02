@@ -40,7 +40,7 @@
 
   <ItemGroup>
     <_SnesAsset Include="@(SnesBackground)" SnesKind="Background" SnesName="%(Name)" SnesInfo="%(Colors) colours, palette %(Palette)" SnesOptions="Colors=%(Colors),Palette=%(Palette),Priority=%(Priority)" />
-    <_SnesAsset Include="@(SnesTiles)" SnesKind="Tiles" SnesName="%(Name)" SnesInfo="%(Size)x%(Size) pixels, %(Colors) colours" SnesOptions="Size=%(Size),Colors=%(Colors),Palette=%(Palette)" />
+    <_SnesAsset Include="@(SnesTiles)" SnesKind="Tiles" SnesName="%(Name)" SnesInfo="%(Size)x%(Size) pixels, %(Colors) colours" SnesOptions="Size=%(Size),Colors=%(Colors),Palette=%(Palette),PaletteGroup=%(PaletteGroup)" />
     <_SnesAsset Include="@(SnesMode7)" SnesKind="Mode7" SnesName="%(Name)" />
     <_SnesAsset Include="@(SnesMusic)" SnesKind="Music" SnesName="%(Name)" />
     <_SnesAsset Include="@(SnesSound)" SnesKind="Sound" SnesName="%(Name)" />

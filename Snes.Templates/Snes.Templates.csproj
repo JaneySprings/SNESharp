@@ -24,7 +24,6 @@
     <None Include="README.md" Pack="true" PackagePath="/" />
     <None Include="content/**" Exclude="content/*/bin/**;content/*/obj/**;**/.DS_Store" Pack="true" PackagePath="content/" />
     <!-- Pictures and sounds come from the examples, so that they exist only once in the repository. -->
-    <None Include="$(Assets)hero.png;$(Assets)coin.wav;$(Assets)overworld.it" Pack="true" PackagePath="content/SnesGame/assets/" />
-    <None Include="$(Assets)creatures.png" Pack="true" PackagePath="content/SnesGame/assets/items.png" />
+    <None Include="$(Assets)hero.png;$(Assets)items.png;$(Assets)coin.wav;$(Assets)overworld.it" Pack="true" PackagePath="content/SnesGame/assets/" />
   </ItemGroup>
 </Project>

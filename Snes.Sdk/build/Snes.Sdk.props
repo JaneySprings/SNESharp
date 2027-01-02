@@ -18,7 +18,7 @@
   <!-- Defaults of the asset items -->
   <ItemDefinitionGroup>
     <SnesBackground><Name></Name><Colors>16</Colors><Palette>1</Palette><Priority>false</Priority></SnesBackground>
-    <SnesTiles><Name></Name><Size>16</Size><Colors>16</Colors><Palette></Palette></SnesTiles>
+    <SnesTiles><Name></Name><Size>16</Size><Colors>16</Colors><Palette></Palette><PaletteGroup></PaletteGroup></SnesTiles>
     <SnesMode7><Name></Name></SnesMode7>
     <SnesMusic><Name></Name></SnesMusic>
     <SnesSound><Name></Name></SnesSound>

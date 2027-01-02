@@ -27,6 +27,7 @@ public static class Sprites {
     private static byte largeSize;
     private static ushort freeTile;
     private static byte freePalette;
+    private static byte[] groups = new byte[8]; // the PaletteGroup of each palette in use
 
     /// <summary>Chooses the two sprite sizes. Call it before <see cref="Load"/>.</summary>
     /// <param name="sizes">The small and the large size.</param>
@@ -53,17 +54,28 @@ public static class Sprites {
     }
 
     /// <summary>
-    /// Uploads a sheet to the next free tiles and the next free palette. <see cref="SpriteTiles.Load"/> calls this.
+    /// Uploads a sheet to the next free tiles and the next free palette, or to the palette that its group
+    /// already has. <see cref="SpriteTiles.Load"/> calls this.
     /// </summary>
     internal static void Place(in TileSheet sheet, ref SpriteTiles loaded) {
+        // 32 bytes for a tile; sheets begin at multiples of 32 tiles
+        ushort count = (ushort)(((sheet.TilesSize >> 5) + 31) & ~31);
+        byte palette = 0;
+        while (palette < freePalette && (sheet.PaletteGroup == 0 || groups[palette] != sheet.PaletteGroup)) palette++;
+#if DEBUG
+        if (freeTile + count > 512) Screen.Stop("TOO MANY SPRITE TILES", "A scene has 16 KB for them");
+        if (palette == 8) Screen.Stop("TOO MANY SPRITE PALETTES", "Only 8 fit. Use PaletteGroup");
+#endif
         loaded.FirstTile = freeTile;
-        loaded.Palette = freePalette;
+        loaded.Palette = palette;
         loaded.FrameSize = sheet.Size;
         loaded.Flags = sheet.Size == largeSize ? SpriteFlags.Large : SpriteFlags.None;
-        Load(sheet, freePalette, freeTile);
-        // 32 bytes for a tile; sheets begin at multiples of 32 tiles
-        freeTile += (ushort)(((sheet.TilesSize >> 5) + 31) & ~31);
-        freePalette++;
+        Load(sheet, palette, freeTile);
+        freeTile += count;
+        if (palette == freePalette && palette < 8) {
+            groups[palette] = sheet.PaletteGroup;
+            freePalette++;
+        }
     }
 
     /// <summary>First tile of a 16x16 frame. Add the sheet's first tile if it is not 0.</summary>
@@ -118,7 +130,9 @@ public struct SpriteTiles {
 
     /// <summary>
     /// Uploads a sheet behind those that are already loaded. The screen must be off. Call <see cref="Screen.Start"/> or
-    /// <see cref="Sprites.Setup"/> before the first one; they free the memory of the previous scene.
+    /// <see cref="Sprites.Setup"/> before the first one; they free the memory of the previous scene. Each sheet takes one of the
+    /// 8 palettes, but sheets with the same <c>PaletteGroup</c> in the project share one. In Debug builds the game stops with
+    /// a message if there is not enough space.
     /// </summary>
     public void Load([TileFormat(colors: 16)] in TileSheet sheet) => Sprites.Place(sheet, ref this);
 

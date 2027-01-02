@@ -18,14 +18,16 @@ static class Program {
     const byte Air = 0, Grass = 1, Soil = 2, Brick = 3, Coin = 6; // tiles.png
     const byte EmptyHeart = 0, Heart = 2;                         // hud.png
 
-    const byte Columns = 16, Rows = 14; // the screen, in cells of 16x16 pixels
+    const byte Size = 16; // width and height of the tiles and sprites in pixels
+    const byte Columns = Video.Width / Size, Rows = Video.Height / Size; // the cells of the screen
+    const byte GroundRow = Rows - 2;
 
     static byte[] frontCells = new byte[Columns * Rows], backCells = new byte[Columns * Rows];
     static Tilemap front, back; // tiles on BG1 and BG2
     static TextTiles icons;     // tiles on BG3, between the text
     static SpriteTiles items, hero;
 
-    static short x, y; // the coin, in pixels
+    static short x = 117, y = 91; // the coin, in pixels
 
     static void Main() => Game.Run(Start, Update);
 
@@ -36,8 +38,8 @@ static class Program {
         front.Start(Layer.Bg1, Assets.Tiles, frontCells, Columns, Rows);
         back.Start(Layer.Bg2, Assets.Tiles, backCells, Columns, Rows);
         for (int column = 0; column < Columns; column++) {
-            frontCells[12 * Columns + column] = Grass;
-            frontCells[13 * Columns + column] = Soil;
+            frontCells[GroundRow * Columns + column] = Grass;
+            frontCells[(GroundRow + 1) * Columns + column] = Soil;
         }
         front.Show(0, 0);
         back.Show(0, 0);
@@ -51,15 +53,13 @@ static class Program {
         // Sprites: the same picture as for the maps, and another one.
         items.Load(Assets.Tiles);
         hero.Load(Assets.Hero);
-        x = 117;
-        y = 91;
     }
 
     static void Update() {
         x += Pad.Horizontal();
         y += Pad.Vertical();
-        x.Limit(0, 240);
-        y.Limit(32, 176);
+        x.Limit(0, Video.Width - Size);
+        y.Limit(2 * Size, (GroundRow - 1) * Size);
 
         if (Pad.Pressed(Key.A)) Toggle(ref front, Coin);
         if (Pad.Pressed(Key.B)) Toggle(ref back, Brick);
@@ -68,12 +68,11 @@ static class Program {
         items.Draw(x, y, Coin);
 
         // A sprite can show another tile each time, its frame, and can be mirrored.
-        int step = Game.Frame & 255;
-        bool returns = (Game.Frame & 256) != 0;
-        hero.Draw(returns ? 240 - step : step - 8, 176, frame: 1 + Game.Cycle(2, 8), flipX: returns);
+        hero.Draw(40, (GroundRow - 1) * Size, frame: 1 + Game.Cycle(2, 8));
+        hero.Draw(200, (GroundRow - 1) * Size, frame: 1 + Game.Cycle(2, 8), flipX: true);
     }
 
     // The map finds the cell for a position in pixels. The middle of the coin decides.
     static void Toggle(ref Tilemap map, byte tile) =>
-        map.SetTile(x + 8, y + 8, map.TileAt(x + 8, y + 8) == tile ? Air : tile);
+        map.SetTile(x + Size / 2, y + Size / 2, map.TileAt(x + Size / 2, y + Size / 2) == tile ? Air : tile);
 }

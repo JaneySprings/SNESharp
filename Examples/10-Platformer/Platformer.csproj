@@ -13,8 +13,9 @@
     <SnesBackground Include="../assets/mountains.png" Palette="1" />
     <SnesTiles Include="../assets/tiles.png" Size="16" />
     <SnesTiles Include="../assets/hero.png" Size="16" />
-    <SnesTiles Include="../assets/creatures.png" Size="16" />
-    <SnesTiles Include="../assets/bat.png" Size="16" />
+    <!-- All enemies share one of the 8 sprite palettes. -->
+    <SnesTiles Include="../assets/slime.png" Size="16" PaletteGroup="Enemies" />
+    <SnesTiles Include="../assets/bat.png" Size="16" PaletteGroup="Enemies" />
     <SnesTiles Include="../assets/lift.png" Size="16" />
     <SnesTiles Include="../assets/hud.png" Size="8" Colors="4" />
     <SnesBinary Include="level1.txt" Name="Level1" />

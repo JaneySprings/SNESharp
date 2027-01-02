@@ -24,11 +24,9 @@ static class Program {
         Text.Draw(3, 6, "L / R       change song");
         Text.Draw(3, 8, "A           coin");
         Text.Draw(3, 9, "B           jump");
-        Text.Draw(3, 10, "X           laser");
-        Text.Draw(3, 11, "Y           hit");
-        Text.Draw(3, 13, "Left/Right  effect position");
-        Text.Draw(3, 14, "Up/Down     music volume");
-        Text.Draw(3, 15, "Start       pause");
+        Text.Draw(3, 11, "Left/Right  effect position");
+        Text.Draw(3, 12, "Up/Down     music volume");
+        Text.Draw(3, 13, "Start       pause");
         PlaySong(Assets.Overworld);
     }
 
@@ -47,9 +45,6 @@ static class Program {
         // Effect, volume from 0 to 15, position
         if (Pad.Pressed(Key.A)) Audio.Play(Assets.Coin, 15, pan);
         if (Pad.Pressed(Key.B)) Audio.Play(Assets.Jump, 12, pan);
-        if (Pad.Pressed(Key.X)) Audio.Play(Assets.Laser, 12, pan);
-        if (Pad.Pressed(Key.Y)) Audio.Play(Assets.Hit, 15, pan);
-        if (Pad.Pressed(Key.Select)) Audio.Play(Assets.Select);
 
         // Change adds a number, stays between the limits, and tells whether the value is a new one.
         pan.Change(Pad.HorizontalPressed(), 0, 15);

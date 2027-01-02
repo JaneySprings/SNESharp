@@ -322,6 +322,29 @@ static class Program {
     static sbyte ReturnsSByte(int v) => (sbyte)v;
     static ref byte Element(int i) => ref ram[i];
 
+    // A reference that is used again after nested calls. The optimizer of PVSnesLib lost a half of its address, see RomBuilder.SeparateStackAddresses.
+    static Body[] areas = new Body[2];
+    static Body moving;
+    static byte area;
+    static long leftover;
+    static void NestedCalls() {
+        areas[1].Place(300, 0, 200, 16);
+        moving.Place(290, 7, 16, 16);
+        area = 1;
+        for (int i = 0; i < 3; i++) { leftover = FillStack(i); MoveInside(); }
+        Put(moving.X); Put(moving.Y); Put(leftover);
+    }
+    static void MoveInside() {
+        ref Body next = ref areas[area];
+        ref Body body = ref moving;
+        body.X.MoveTowards((short)Math.Clamp(body.X, next.X + 20, next.X + 180 - body.Width), 5);
+    }
+    // Leaves values on the stack that are no addresses
+    static long FillStack(int n) {
+        long a = 0x55555555, b = a + n, c = b + n, d = c + n, e = d + n;
+        return a + b - c + d - e;
+    }
+
     static void LongMath() {
         Mark(8);
         long a = wide, b = -3; Put(a); Put(a + 1); Put(a * 3); Put(a / 7); Put(a % 7); Put(b); Put(a * b); Put(a - 200000); Put(a >> 4); Put(a << 2);
@@ -331,6 +354,7 @@ static class Program {
 
     static void Library() {
         Mark(9);
+        NestedCalls();
         Put(Math.Min(s16, u8)); Put(Math.Max(s16, s8)); Put(Math.Abs(s16)); Put(Math.Clamp(300, 0, 255)); Put(Math.Min(u16, (ushort)40000)); Put(Math.Max(u8, (byte)3));
         for (int a = 0; a < 256; a += 37) { Put(Fixed.Sin((byte)a)); Put(Fixed.Cos((byte)a)); Put(Fixed.CircleX(200, (byte)a)); }
         Put(Fixed.ToPixels(-17)); Put(Fixed.FromPixels(-3)); Put(Sprites.Frame16(9)); Put(Sprites.Frame32(5));

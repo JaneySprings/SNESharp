@@ -29,16 +29,17 @@ You need a Mac with Apple silicon and the .NET 10 SDK.
 |---|---|
 | `01-HelloWorld` | Video mode, text, the bare main loop |
 | `02-Controls` | Held, pressed and released buttons, two players |
-| `03-Backgrounds` | Two scrolling layers, parallax, sprites between layers |
+| `03-Backgrounds` | Two scrolling layers, parallax, a sprite in front of a layer or behind it |
 | `04-VideoModes` | Modes 0, 1 and 3: layers against colours |
 | `05-SpritesAndTiles` | The same picture as a sprite, at any pixel, and as a tile, in the grid of a layer; hearts on the text layer |
 | `06-Audio` | Music, sound effects, volume, panning |
 | `07-Mode7` | Rotation and zoom; a landscape in perspective |
 | `08-Effects` | HDMA gradient and wave, window, colour math, mosaic, brightness |
-| `09-SaveData` | Battery-backed saves, scenes |
+| `09-SaveData` | Battery-backed saves |
 | `10-Platformer` | A complete small game: levels that scroll in all directions, slopes, lifts, doors, a cave, a camera and transitions of its own. A good start for your own game |
-| `11-Fonts` | Your own font from a picture, text in several colours, large moving letters |
+| `11-Fonts` | Your own font from a picture, text in several colours |
 | `12-SpcMusic` | A player for `.spc` files; add your own to its `music` folder |
+| `13-Camera` | A large world with three levels: 7 screens to the right, 3 down, 8 to the right. A linear and a following camera, and the slide from one level to the next, like in Mega Man |
 
 ## A new game
 
@@ -88,6 +89,8 @@ The translator needs source code, so the game compiles the files of the library 
 
 ### Assets
 
+This is the short version. [docs](docs/README.md) explains all settings of the [project file](docs/project-file.md), [tiles](docs/tiles.md), [large levels](docs/levels.md), [backgrounds](docs/backgrounds.md) and [palettes](docs/palettes.md) step by step.
+
 Add assets in the project file:
 
 ```xml
@@ -104,7 +107,7 @@ They appear as `Assets.Sky`, `Assets.Player`, `Assets.Song` and so on.
 | Item | File | Options |
 |---|---|---|
 | `SnesBackground` | PNG up to 512x512. 15 colours per 8x8 tile, several palettes if needed | `Colors` 4, 16, 256; `Palette` 0-7; `Priority` |
-| `SnesTiles` | PNG with a grid of square tiles: frames of sprites, tiles of a level, hearts and frames. 15 colours, up to 16 KB. With `Colors="4"` for the text layer: `Size="8"`, up to 256x256 pixels, 160 different tiles, 3 colours per tile, 9 in the picture | `Size` 8, 16, 32, 64; `Colors` 16, 4; `Palette` 1-3 (only for `Colors="4"`) |
+| `SnesTiles` | PNG with a grid of square tiles: frames of sprites, tiles of a level, hearts and frames. 15 colours, up to 16 KB. With `Colors="4"` for the text layer: `Size="8"`, up to 256x256 pixels, 160 different tiles, 3 colours per tile, 9 in the picture | `Size` 8, 16, 32, 64; `Colors` 16, 4; `Palette` 1-3 (only for `Colors="4"`); `PaletteGroup`: files with the same group name share one palette of 15 colours |
 | `SnesMode7` | PNG up to 1024x1024, 256 different 8x8 tiles | |
 | `SnesMusic` | Impulse Tracker `.it`, up to 8 channels, with instruments; about 58 KB with all effects | |
 | `SnesMusic` | `.spc` file, see below | |
@@ -157,6 +160,7 @@ Related files that are something else: `.brr` is a single instrument and `.txt` 
 
 | | |
 |---|---|
+| `Video.Width`, `Video.Height` | The screen in pixels, 256x224: `x.Limit(0, Video.Width - 16)` |
 | `Screen.Start(layers, backdrop)` | Mode 1 with text and sprites, ready for pictures |
 | `SpriteTiles` | `hero.Load(Assets.Hero)` finds free memory and a palette, `hero.Draw(x, y, frame, flipX)` needs no tile numbers |
 | `Game.Cycle(4, 8)`, `Game.Every(60)`, `Game.Restart()` | Simple animations, regular events, the same scene again |
@@ -209,7 +213,7 @@ if (body.OnGround) body.SpeedY = 0;         // what a contact means is up to you
 
 All of `TileCollision` are extension methods. Write your own in the same way and they look like a part of the engine.
 
-**A camera** is two numbers that you calculate. `x.Limit(heroX - 140, heroX - 100)` leaves the hero some space, `x.Approach(target, 3)` follows softly, and another `Limit` stops at the end of the level. See `Camera.cs`.
+**A camera** is two numbers that you calculate. `x.Limit(heroX - 140, heroX - 100)` leaves the hero some space, `x.Approach(target, 3)` follows softly, and another `Limit` stops at the end of the level. `Examples/13-Camera` has two complete ones for a large world with several levels, and `Camera.cs` of the platformer one that looks ahead.
 
 **A transition** is a method that takes some frames. `Game.Leave` runs before the next scene loads, and `Game.Enter` when its first frame is ready. They fade until you assign something else; `null` switches at once.
 

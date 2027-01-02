@@ -6,16 +6,14 @@
 //   - loading takes about a second, because up to 64 KB go through four small ports.
 //   - it needs about 40 KB in the cartridge. Songs from the same game share most of it.
 //
-// The project file adds all .spc files in a folder with one line, and the list below shows whatever is there.
+// The project file adds all .spc files in a folder with one line. Left and right choose one.
 
 using Snes;
 
 namespace SpcMusic;
 
 static class Program {
-    const byte Rows = 16;
-
-    static byte selected, playing;
+    static byte selected;
 
     static void Main() {
         Audio.Start();
@@ -24,41 +22,23 @@ static class Program {
 
     static void Start() {
         Screen.Start(Layers.Bg3, Color.Rgb(3, 6, 9));
-        Text.SetColors(1, Color.Rgb(31, 28, 10), Color.Rgb(24, 18, 4), Color.Black); // yellow for the chosen song
-        Text.Center(2, "SPC MUSIC");
-        Text.Center(26, "Up/Down: choose  A: play");
-        ShowList();
+        Text.Draw(2, 26, "Left/Right: change song");
         PlaySelected();
     }
 
     static void Update() {
-        if (selected.Rotate(Pad.VerticalPressed(), (byte)Audio.SongCount)) ShowList();
-        if (Pad.Pressed(Key.A)) PlaySelected();
+        if (selected.Rotate(Pad.HorizontalPressed(), (byte)Audio.SongCount)) PlaySelected();
         Audio.Update();
     }
 
     static void PlaySelected() {
-        playing = selected;
         // A single song has a name: Audio.PlayMusic(Assets.PixelParade). Audio.Song finds it by number.
-        Music song = Audio.Song(playing);
+        Music song = Audio.Song(selected);
+        Text.ClearRow(10);
+        Text.ClearRow(12);
+        Text.Draw(2, 8, $"Song {selected + 1,3} of {Audio.SongCount}");
+        Text.Draw(2, 10, $"{Audio.Title(song)}");
+        Text.Draw(2, 12, $"by {Audio.Artist(song)}");
         Audio.PlayMusic(song);
-        Text.ClearRow(23);
-        Text.ClearRow(24);
-        Text.Draw(2, 23, $"Playing {Audio.Title(song)}");
-        Text.Draw(2, 24, $"by {Audio.Artist(song)}");
-    }
-
-    // Shows the page of the list with the chosen song.
-    static void ShowList() {
-        int first = selected / Rows * Rows;
-        for (int row = 0; row < Rows; row++) {
-            int number = first + row;
-            Text.ClearRow(5 + row);
-            if (number >= Audio.SongCount) continue;
-            if (number == selected) Text.UseStyle(1);
-            Text.Draw(2, 5 + row, number == selected ? ">" : " ");
-            Text.Draw(4, 5 + row, $"{Audio.Title(Audio.Song(number))}");
-            Text.UseStyle(0);
-        }
     }
 }

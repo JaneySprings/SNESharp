@@ -11,4 +11,5 @@
   <Project Path="10-Platformer/Platformer.csproj" />
   <Project Path="11-Fonts/Fonts.csproj" />
   <Project Path="12-SpcMusic/SpcMusic.csproj" />
+  <Project Path="13-Camera/CameraDemo.csproj" />
 </Solution>

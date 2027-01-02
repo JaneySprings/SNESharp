@@ -78,12 +78,29 @@ internal static class Graphics {
     }
 
     /// <summary>A grid of square tiles: 16 colours for sprites and maps, 4 for the text layer.</summary>
-    public static TileData Tiles(string file, int size, int colors, int? palette) => colors switch {
+    /// <param name="shared">The palette of the group, see <see cref="GroupPalette"/>.</param>
+    public static TileData Tiles(string file, int size, int colors, int? palette, List<int>? shared) => colors switch {
         4 => TilesForText(file, size, palette ?? 1),
         16 when palette != null => throw new BuildError("Palette is only for tiles with Colors=\"4\". Sprites and maps choose the palette when the game loads them", file),
-        16 => Tiles(file, size),
+        16 => Tiles(file, size, shared: shared),
         _ => throw new BuildError("Colors must be 16, or 4 for tiles on the text layer", file),
     };
+
+    /// <summary>One palette with the colours of several pictures.</summary>
+    public static List<int> GroupPalette(string group, IEnumerable<string> files) {
+        List<int> palette = [0];
+        foreach (var file in files) {
+            var p = Picture.Load(file);
+            var own = ColorsOf(p).Where(c => c >= 0).Distinct().ToList();
+            var added = own.Except(palette.Skip(1)).ToList();
+            palette.AddRange(added);
+            if (palette.Count > 16) throw new BuildError($"does not fit into the palette group '{group}': with its {own.Count} colours the group has {palette.Count - 1}, and the limit is 15. Use colours that the other pictures have, or another group", file);
+        }
+        return palette;
+    }
+
+    /// <summary>The colours of all pixels. In a file with its own palette, index 0 is transparent.</summary>
+    private static IEnumerable<int> ColorsOf(Picture p) => KeepsIndices(p, 16) ? p.Pixels.Select((c, i) => p.Indices![i] == 0 ? -1 : c) : p.Pixels;
 
     /// <summary>Tiles for the text layer. The entries have the format of a tile map, but are in the order of the picture.</summary>
     private static TileData TilesForText(string file, int size, int slot) {
@@ -100,12 +117,13 @@ internal static class Graphics {
     }
 
     /// <summary>Tiles with 16 colours, 16 small ones in a row, as the console expects them.</summary>
-    public static TileData Tiles(string file, int size, bool brightestFirst = false) {
+    public static TileData Tiles(string file, int size, bool brightestFirst = false, List<int>? shared = null) {
         var p = Picture.Load(file);
+        if (shared != null) p = new Picture { Width = p.Width, Height = p.Height, Pixels = [.. ColorsOf(p)] };
         if (size is not (8 or 16 or 32 or 64)) throw new BuildError("Size must be 8, 16, 32 or 64", file);
         CheckSize(p, size, 1024, 1024, file);
         var keep = KeepsIndices(p, 16);
-        List<int> palette = keep ? [.. p.Palette!.Take(16)] : [0, .. p.Pixels.Where(c => c >= 0).Distinct()];
+        List<int> palette = shared ?? (keep ? [.. p.Palette!.Take(16)] : [0, .. p.Pixels.Where(c => c >= 0).Distinct()]);
         if (brightestFirst && !keep) palette = [0, .. palette.Skip(1).OrderByDescending(c => (c & 31) * 3 + (c >> 5 & 31) * 6 + (c >> 10 & 31))];
         if (palette.Count > 16) throw new BuildError($"has {palette.Count - 1} colours; tiles can use 15 plus transparency", file);
 

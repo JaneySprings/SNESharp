@@ -11,7 +11,8 @@
 
   <ItemGroup>
     <SnesBackground Include="../assets/mountains.png" Palette="1" />
-    <SnesBackground Include="../assets/forest.png" Palette="2" />
+    <!-- Priority: in front of sprites with priority 2 -->
+    <SnesBackground Include="../assets/forest.png" Palette="2" Priority="true" />
     <SnesTiles Include="../assets/hero.png" Size="16" />
   </ItemGroup>
 </Project>

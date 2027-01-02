@@ -26,8 +26,8 @@ static class Player {
 
         // In a game with levels, the method Move of a Tilemap does this instead, and stops at walls and on slopes.
         Body.Move();
-        Body.X.Limit(0, 240);
-        Body.Y.Limit(24, 208);
+        Body.X.Limit(0, Video.Width - Body.Width);
+        Body.Y.Limit(24, Video.Height - Body.Height); // the score is at the top
     }
 
     public static void Draw() {

@@ -291,6 +291,53 @@ public class PackageTests {
         }
     });
 
+    /// <summary>Tiles of one group have one palette, in the ROM and in video memory. Too much for a scene stops a Debug build.</summary>
+    [Test]
+    public void PaletteGroups() => InNewProject("""
+        static class Program {
+            static SpriteTiles hero, slime, bat, again;
+            static ushort[] result = new ushort[6];
+            static ushort done;
+            static void Main() {
+                Video.ScreenOff();
+                Screen.Start(Layers.Sprites);
+                slime.Load(Assets.Slime); hero.Load(Assets.Hero); bat.Load(Assets.Bat);
+                result[0] = slime.Palette; result[1] = hero.Palette; result[2] = bat.Palette; result[3] = bat.FirstTile;
+                result[4] = Color.Get(129); result[5] = Color.Get(133); // the first colours of the slime and of the bat
+                done = 1;
+                for (byte i = 0; i < 6; i++) again.Load(Assets.Hero); // now all 8 palettes are in use
+                bat.Load(Assets.Bat);
+                done = 2;
+                again.Load(Assets.Hero);
+                done = 3;
+                while (true) Video.WaitVBlank();
+            }
+        }
+        """, [], game => {
+        var project = Path.Combine(game, "MyGame.csproj");
+        var assets = Path.Combine(Cli.Root, "Examples/assets");
+        var empty = File.ReadAllText(project);
+        void Items(string more) => File.WriteAllText(project, empty.Replace("</Project>", $"""
+            <ItemGroup><SnesTiles Include="{assets}/hero.png" /><SnesTiles Include="{assets}/slime.png;{assets}/bat.png" PaletteGroup="Enemies" />{more}</ItemGroup></Project>
+            """));
+        Items("");
+        Assert.That(Cli.Dotnet(game, "build"), Does.Contain("palette group Enemies with 8 of 15 colours"));
+        var console = Cli.Play(game, 200, "Program_result:12,Program_done:2");
+        Assert.That(console["Program_result"], Is.EqualTo(new ushort[] { 0, 1, 0, 64, 0x0CE2, 0x1443 }));
+        Assert.That(console["Program_done"][0], Is.EqualTo(2), "stops at the ninth palette");
+        Cli.Dotnet(game, "build", "-c", "Release");
+        Assert.That(Cli.Play(game, 200, "Program_done:2")["Program_done"][0], Is.EqualTo(3), "no checks in Release builds");
+
+        Items($"""<SnesTiles Include="{assets}/tiles.png" PaletteGroup="Enemies" />""");
+        var (code, output) = Cli.TryDotnet(game, "build");
+        Assert.That(code, Is.Not.Zero);
+        Assert.That(output, Does.Contain("tiles.png").And.Contain("does not fit into the palette group 'Enemies'"));
+        Items($"""<SnesTiles Include="{assets}/hud.png" Size="8" Colors="4" PaletteGroup="Enemies" />""");
+        (code, output) = Cli.TryDotnet(game, "build");
+        Assert.That(code, Is.Not.Zero);
+        Assert.That(output, Does.Contain("PaletteGroup is only for tiles with Colors=\"16\""));
+    });
+
     /// <summary>A game that uses a library, which uses another one that the game uses as well.</summary>
     [Test]
     public void ClassLibraries() => InNewProject("""

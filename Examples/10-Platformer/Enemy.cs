@@ -41,7 +41,7 @@ struct Enemy {
 
     public void Update() {
         int x = ScreenX, y = ScreenY;
-        Near = x > -32 && x < 272 && y > -48 && y < 240; // Draw uses it, too
+        Near = x > -32 && x < Video.Width + 16 && y > -48 && y < Video.Height + 16; // Draw uses it, too
         if (!Near) return;         // far away it sleeps
 
         switch (Kind) {
